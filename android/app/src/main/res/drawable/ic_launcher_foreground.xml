@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- corpo da câmera -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,44 h24 a7,7 0 0 1 7,7 v16 a7,7 0 0 1 -7,7 h-24 a7,7 0 0 1 -7,-7 v-16 a7,7 0 0 1 7,-7 z" />
+    <!-- lente -->
+    <path
+        android:fillColor="#FF7A1A"
+        android:pathData="M46,50 a8,8 0 1 0 0.01,0 z M46,53.5 a4.5,4.5 0 1 1 -0.01,0 z" />
+    <!-- suporte -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M67,54 l16,-9 v26 l-16,-9 z" />
+</vector>
