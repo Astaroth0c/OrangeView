@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>OrangeView - Monitoramento de Câmeras</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%23ff7a1a'/%3E%3Crect x='4' y='8' width='10' height='8' rx='2' fill='%23fff'/%3E%3Cpath d='M14 11l6-3v8l-6-3z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-logo" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="11" fill="#ff7a1a"/>
+      <rect x="4" y="8" width="10" height="8" rx="2" fill="#fff"/>
+      <path d="M14 11l6-3v8l-6-3z" fill="#fff"/>
+    </symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+      <rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>
+    </symbol>
+    <symbol id="i-cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>
+    </symbol>
+    <symbol id="i-film" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="2" y="2" width="20" height="20" rx="2"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/>
+      <line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/>
+      <line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/>
+    </symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+    </symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0 .33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+    </symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="3 6 5 6 21 6"/>
+      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+    </symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+    </symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+    </symbol>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+    </symbol>
+    <symbol id="i-zin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      <line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/>
+    </symbol>
+    <symbol id="i-zout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/>
+    </symbol>
+    <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="18 15 12 9 6 15"/>
+    </symbol>
+    <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="6 9 12 15 18 9"/>
+    </symbol>
+    <symbol id="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="15 18 9 12 15 6"/>
+    </symbol>
+    <symbol id="i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="9 18 15 12 9 6"/>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+      <polygon points="5 3 19 12 5 21 5 3"/>
+    </symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+      <rect x="6" y="6" width="12" height="12" rx="2"/>
+    </symbol>
+    <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+    </symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+    </symbol>
+    <symbol id="i-hdd" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="22" y1="12" x2="2" y2="12"/>
+      <path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>
+      <line x1="6" y1="16" x2="6.01" y2="16"/>
+    </symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+      <path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/>
+    </symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>
+      <line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/>
+      <line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/>
+      <line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/>
+      <line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/>
+    </symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+      <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+    </symbol>
+    <symbol id="i-cam-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M17 10.5V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3.5"/>
+      <line x1="1" y1="1" x2="23" y2="23"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand">
+      <svg class="brand-logo"><use href="#i-logo"/></svg>
+      <div class="brand-name">Orange<span>View</span></div>
+    </div>
+
+    <nav id="nav">
+      <button class="nav-item active" data-page="dashboard">
+        <svg><use href="#i-grid"/></svg><span>Painel</span>
+      </button>
+      <button class="nav-item" data-page="cameras">
+        <svg><use href="#i-cam"/></svg><span>Câmeras</span>
+        <em id="nav-cam-count" class="badge-count"></em>
+      </button>
+      <button class="nav-item" data-page="recordings">
+        <svg><use href="#i-film"/></svg><span>Gravações</span>
+      </button>
+      <button class="nav-item" data-page="events">
+        <svg><use href="#i-bell"/></svg><span>Eventos</span>
+        <em id="nav-ev-count" class="badge-count"></em>
+      </button>
+      <button class="nav-item" data-page="settings">
+        <svg><use href="#i-gear"/></svg><span>Configurações</span>
+      </button>
+    </nav>
+
+    <div class="side-footer">
+      <div class="ws-status">
+        <span id="ws-dot" class="dot ok"></span>
+        <span id="ws-label">Conectado</span>
+      </div>
+      <div class="side-version">OrangeView v1.1</div>
+    </div>
+  </aside>
+
+  <main id="main">
+    <header id="topbar">
+      <h1 id="page-title">Painel</h1>
+      <div class="top-actions">
+        <span id="top-clock" class="clock"></span>
+        <button id="btn-add-cam" class="btn primary">
+          <svg><use href="#i-plus"/></svg> Adicionar câmera
+        </button>
+      </div>
+    </header>
+
+    <section id="page-dashboard" class="page">
+      <div id="demo-banner" class="demo-banner" hidden>
+        <svg><use href="#i-alert"/></svg>
+        Modo demonstração ativo - as câmeras abaixo são virtuais, geradas pelo
+        ffmpeg. Adicione suas câmeras Yoosee reais em <b>Câmeras</b>.
+      </div>
+      <div id="stats" class="stats-grid"></div>
+      <div class="grid-head">
+        <h2>Câmeras ao vivo</h2>
+        <button id="btn-refresh-dash" class="btn ghost small">
+          <svg><use href="#i-refresh"/></svg> Atualizar
+        </button>
+      </div>
+      <div id="cam-grid" class="cam-grid"></div>
+    </section>
+
+    <section id="page-cameras" class="page" hidden>
+      <div class="toolbar">
+        <button id="btn-discover" class="btn ghost">
+          <svg><use href="#i-search"/></svg> Descobrir na rede
+        </button>
+        <span id="discover-result" class="toolbar-info"></span>
+      </div>
+      <div id="cam-list" class="cam-list"></div>
+    </section>
+
+    <section id="page-recordings" class="page" hidden>
+      <div class="toolbar">
+        <select id="rec-filter-cam" class="input select"></select>
+        <span id="rec-summary" class="toolbar-info"></span>
+      </div>
+      <div id="rec-list" class="rec-list"></div>
+    </section>
+
+    <section id="page-events" class="page" hidden>
+      <div class="toolbar">
+        <select id="ev-filter-cam" class="input select"></select>
+        <select id="ev-filter-type" class="input select">
+          <option value="">Todos os tipos</option>
+          <option value="motion">Movimento</option>
+          <option value="online">Online</option>
+          <option value="offline">Offline</option>
+        </select>
+        <span id="ev-summary" class="toolbar-info"></span>
+      </div>
+      <div id="ev-list" class="ev-list"></div>
+    </section>
+
+    <section id="page-settings" class="page" hidden>
+      <div class="settings-grid">
+        <div class="panel">
+          <h2><svg><use href="#i-alert"/></svg> Detecção de movimento</h2>
+          <div class="form-row">
+            <label>Sensibilidade
+              <small>área do quadro que precisa mudar para gerar evento</small>
+            </label>
+            <div class="slider-wrap">
+              <input type="range" id="set-sensitivity" min="0.2" max="10" step="0.1">
+              <output id="set-sensitivity-out"></output>
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Intervalo entre eventos (segundos)</label>
+            <div class="slider-wrap">
+              <input type="range" id="set-cooldown" min="2" max="120" step="1">
+              <output id="set-cooldown-out"></output>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2><svg><use href="#i-hdd"/></svg> Gravações e retenção</h2>
+          <div class="form-row">
+            <label>Manter gravações por (dias)</label>
+            <input type="number" id="set-retention" class="input" min="1" max="365">
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2><svg><use href="#i-bell"/></svg> Notificações</h2>
+          <div class="form-row">
+            <label>Telegram - token do bot <small>(crie um bot com o @BotFather)</small></label>
+            <input type="text" id="set-tg-token" class="input" placeholder="1234567890:AA...">
+          </div>
+          <div class="form-row">
+            <label>Telegram - chat id <small>(use o @userinfobot para descobrir)</small></label>
+            <input type="text" id="set-tg-chat" class="input" placeholder="-1001234567890">
+          </div>
+          <div class="form-row">
+            <button id="btn-telegram-test" class="btn small">
+              <svg><use href="#i-bell"/></svg> Enviar teste
+            </button>
+          </div>
+          <div class="form-row">
+            <label>Webhook genérico <small>(opcional - n8n, Discord, automações)</small></label>
+            <input type="url" id="set-webhook" class="input" placeholder="https://seu-webhook/exemplo">
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2><svg><use href="#i-cpu"/></svg> Servidor</h2>
+          <div id="server-info" class="server-info"></div>
+          <div id="demo-tools" class="demo-tools" hidden>
+            <button id="btn-demo-reset" class="btn ghost">
+              <svg><use href="#i-refresh"/></svg> Recriar câmeras de demonstração
+            </button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2><svg><use href="#i-hdd"/></svg> Saúde da máquina</h2>
+          <div id="system-info" class="server-info"></div>
+        </div>
+
+        <div class="panel">
+          <h2><svg><use href="#i-download"/></svg> Backup e restauração</h2>
+          <p class="panel-hint">Exporte câmeras e configurações para um arquivo JSON e
+          restaure em outra instalação. Por segurança, senhas das câmeras e o token do
+          Telegram não são incluídos no backup.</p>
+          <div class="backup-actions">
+            <button id="btn-export" class="btn">
+              <svg><use href="#i-download"/></svg> Exportar backup
+            </button>
+            <button id="btn-import" class="btn ghost">
+              <svg><use href="#i-edit"/></svg> Restaurar backup
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="settings-actions">
+        <button id="btn-save-settings" class="btn primary">Salvar configurações</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="modal-root"></div>
+<div id="toast-root"></div>
+
+<script src="js/vendor/hls.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
