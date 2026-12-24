@@ -1,0 +1,39 @@
+# OrangeView - servidor + interface web em um único container
+#
+#   docker compose up -d          # inicia
+#   docker compose logs -f        # acompanha
+#
+# Acesse: http://localhost:8000
+#
+# Para proteger o servidor, descomente ORANGEVIEW_TOKEN e use o mesmo
+# valor ao entrar no painel (e no app Android, campo "Token de acesso").
+#
+# Para o modo demonstração (câmeras virtuais), descomente o command.
+
+services:
+  orangeview:
+    build: .
+    image: orangeview:1.1.0
+    container_name: orangeview
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - orangeview-data:/app/data
+      # acesso às câmeras da rede local não precisa de extra no Linux;
+      # em modo host network (network_mode: host) o discovery ONVIF
+      # (WS-Discovery multicast) funciona melhor.
+    environment:
+      - ORANGEVIEW_HOST=0.0.0.0
+      - ORANGEVIEW_PORT=8000
+      # - ORANGEVIEW_TOKEN=troque-por-um-token-seguro
+      - TZ=America/Sao_Paulo
+    # command: ["python", "run.py", "--demo"]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request;urllib.request.urlopen('http://localhost:8000/api/health', timeout=5)\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  orangeview-data:

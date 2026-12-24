@@ -1,0 +1,18 @@
+# dependencies / builds
+server/.venv/
+node_modules/
+desktop/dist/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+*.aab
+
+# runtime data
+server/data/
+
+# misc
+__pycache__/
+*.pyc
+.DS_Store

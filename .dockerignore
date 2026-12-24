@@ -1,0 +1,13 @@
+.git
+.github
+**/__pycache__
+**/*.pyc
+server/data
+server/.venv
+desktop/node_modules
+desktop/dist
+android/.gradle
+android/build
+android/app/build
+docs
+*.zip
