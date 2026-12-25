@@ -30,28 +30,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Preparar Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Preparar FFmpeg (Windows)
+      - name: Baixar FFmpeg (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           choco install ffmpeg -y --no-progress
-          New-Item -ItemType Directory -Force server/dist/orangeview-server | Out-Null
           $ffmpeg = (Get-Command ffmpeg).Source
-          Copy-Item $ffmpeg server/dist/orangeview-server/ffmpeg.exe
+          Copy-Item $ffmpeg server/ffmpeg-bundled.exe
 
       - name: Preparar FFmpeg (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
-          mkdir -p server/dist/orangeview-server
-          cp "$(command -v ffmpeg)" server/dist/orangeview-server/ffmpeg
-          chmod +x server/dist/orangeview-server/ffmpeg
+          cp "$(command -v ffmpeg)" server/ffmpeg-bundled
+          chmod +x server/ffmpeg-bundled
 
       - name: Empacotar servidor Python
         shell: bash
@@ -66,21 +63,19 @@ jobs:
             --add-data "server/web${{ matrix.data_separator }}web" \
             server/run.py
 
-      - name: Copiar servidor empacotado para o instalador (Windows)
+      - name: Incluir FFmpeg no servidor empacotado (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          Copy-Item server/dist/orangeview-server/* server/dist/orangeview-server/ -Recurse -Force -ErrorAction SilentlyContinue
-          if (!(Test-Path server/dist/orangeview-server/orangeview-server.exe)) {
-            throw "Executável do servidor não foi gerado."
-          }
-          if (!(Test-Path server/dist/orangeview-server/ffmpeg.exe)) {
-            throw "FFmpeg não foi incluído no pacote."
-          }
+          Copy-Item server/ffmpeg-bundled.exe server/dist/orangeview-server/ffmpeg.exe
+          if (!(Test-Path server/dist/orangeview-server/orangeview-server.exe)) { throw "Executável do servidor não foi gerado." }
+          if (!(Test-Path server/dist/orangeview-server/ffmpeg.exe)) { throw "FFmpeg não foi incluído." }
 
-      - name: Validar servidor empacotado (Linux)
+      - name: Incluir FFmpeg no servidor empacotado (Linux)
         if: runner.os == 'Linux'
         run: |
+          cp server/ffmpeg-bundled server/dist/orangeview-server/ffmpeg
+          chmod +x server/dist/orangeview-server/ffmpeg
           test -x server/dist/orangeview-server/orangeview-server
           test -x server/dist/orangeview-server/ffmpeg
 
