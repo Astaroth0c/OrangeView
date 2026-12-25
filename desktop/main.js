@@ -109,8 +109,21 @@ async function startBackend() {
 function stopBackend() {
   if (!backend || shuttingDown) return;
   shuttingDown = true;
-  try { backend.kill(); } catch {}
+  const processToStop = backend;
   backend = null;
+  try {
+    if (process.platform === "win32" && processToStop.pid) {
+      // Encerra também os processos FFmpeg iniciados pelo servidor.
+      spawn("taskkill", ["/pid", String(processToStop.pid), "/T", "/F"], {
+        windowsHide: true,
+        stdio: "ignore",
+      });
+    } else {
+      processToStop.kill("SIGTERM");
+    }
+  } catch (error) {
+    console.error("Falha ao encerrar o servidor OrangeView:", error);
+  }
 }
 
 function createWindow(url) {
