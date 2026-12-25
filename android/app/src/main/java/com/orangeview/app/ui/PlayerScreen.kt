@@ -190,7 +190,7 @@ fun PtzPad(camId: Int) {
     val scope = rememberCoroutineScope()
     val send: (String) -> Unit = { action ->
         scope.launch {
-            try { Api.get(ctx).ptz(camId, PtzRequest(action)) } catch { /* ignora */ }
+            try { Api.get(ctx).ptz(camId, PtzRequest(action)) } catch (e: Exception) { /* ignora */ }
         }
     }
 
