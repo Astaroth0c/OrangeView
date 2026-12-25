@@ -53,7 +53,7 @@ jobs:
           mkdir -p server/ffmpeg-bundle
           curl -L --fail --retry 3 "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz" -o /tmp/ffmpeg-static.tar.xz
           tar -xJf /tmp/ffmpeg-static.tar.xz -C /tmp
-          ffmpeg_dir="$(find /tmp -maxdepth 2 -type f -name ffmpeg -perm -111 -printf '%h\\n' | head -n 1)"
+          ffmpeg_dir="$(find /tmp -maxdepth 2 -type f -name ffmpeg -perm -111 -printf '%h\n' | head -n 1)"
           test -n "$ffmpeg_dir"
           cp "$ffmpeg_dir/ffmpeg" server/ffmpeg-bundle/ffmpeg
           chmod +x server/ffmpeg-bundle/ffmpeg
