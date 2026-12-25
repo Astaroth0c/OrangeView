@@ -50,10 +50,13 @@ jobs:
       - name: Preparar FFmpeg (Linux)
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
-          cp "$(command -v ffmpeg)" server/ffmpeg-bundled
-          chmod +x server/ffmpeg-bundled
+          mkdir -p server/ffmpeg-bundle
+          curl -L --fail --retry 3 "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz" -o /tmp/ffmpeg-static.tar.xz
+          tar -xJf /tmp/ffmpeg-static.tar.xz -C /tmp
+          ffmpeg_dir="$(find /tmp -maxdepth 2 -type f -name ffmpeg -perm -111 -printf '%h\\n' | head -n 1)"
+          test -n "$ffmpeg_dir"
+          cp "$ffmpeg_dir/ffmpeg" server/ffmpeg-bundle/ffmpeg
+          chmod +x server/ffmpeg-bundle/ffmpeg
 
       - name: Empacotar servidor Python
         shell: bash
@@ -80,7 +83,7 @@ jobs:
       - name: Incluir FFmpeg no servidor empacotado (Linux)
         if: runner.os == 'Linux'
         run: |
-          cp server/ffmpeg-bundled server/dist/orangeview-server/ffmpeg
+          cp server/ffmpeg-bundle/ffmpeg server/dist/orangeview-server/ffmpeg
           chmod +x server/dist/orangeview-server/ffmpeg
           test -x server/dist/orangeview-server/orangeview-server
           test -x server/dist/orangeview-server/ffmpeg
