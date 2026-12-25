@@ -568,6 +568,12 @@ function openCameraForm(camId = null, presetIp = "", presetBrand = "") {
         <div class="modal-body">
           <div class="cam-form">
             <div class="form-row full">
+              <button type="button" class="btn ghost" id="cf-qr-start">▦ Ler QR Code da câmera</button>
+              <small>Use a câmera deste dispositivo para ler o código da etiqueta. O conteúdo será analisado antes de preencher os campos.</small>
+              <div id="cf-qr-reader" hidden style="width:100%;max-width:420px;margin-top:10px"></div>
+              <div id="cf-qr-result" class="form-note" hidden></div>
+            </div>
+            <div class="form-row full">
               <label>Nome da câmera *</label>
               <input class="input" id="cf-name" placeholder="ex.: Portão da frente"
                      value="${esc(cam?.name || "")}">
@@ -654,10 +660,100 @@ function openCameraForm(camId = null, presetIp = "", presetBrand = "") {
       </div>
     </div>`;
 
+  let qrScanner = null;
+  const stopQrScanner = async () => {
+    if (!qrScanner) return;
+    try { await qrScanner.stop(); } catch { /* scanner já parado */ }
+    try { await qrScanner.clear(); } catch { /* ignora */ }
+    qrScanner = null;
+    $("#cf-qr-reader", root).hidden = true;
+  };
+  const applyQrPayload = (raw) => {
+    const result = $("#cf-qr-result", root);
+    result.hidden = false;
+    let data = {};
+    const value = String(raw || "").trim();
+    try {
+      const parsed = JSON.parse(value);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) data = parsed;
+    } catch { /* pode ser URL, IP, UID ou texto proprietário */ }
+    const pick = (...keys) => {
+      for (const key of keys) {
+        const found = data[key] ?? data[key.toLowerCase()];
+        if (found != null && String(found).trim()) return String(found).trim();
+      }
+      return "";
+    };
+    const rtsp = pick("rtsp", "rtsp_url", "url", "stream", "source_url");
+    const ip = pick("ip", "host", "address", "ip_address");
+    const user = pick("username", "user", "login");
+    const pass = pick("password", "passwd", "pwd");
+    const port = pick("rtsp_port", "port");
+    const brand = pick("brand", "manufacturer", "vendor");
+    if (rtsp || /^rtsp:\/\//i.test(value)) {
+      const url = rtsp || value;
+      $("#cf-url", root).value = url;
+      try {
+        const parsed = new URL(url);
+        if (parsed.hostname) $("#cf-ip", root).value = parsed.hostname;
+        if (parsed.username) $("#cf-user", root).value = decodeURIComponent(parsed.username);
+        if (parsed.password) $("#cf-pass", root).value = decodeURIComponent(parsed.password);
+        if (parsed.port) $("#cf-rtsp", root).value = parsed.port;
+      } catch { /* mantém URL integral */ }
+      if (ip) $("#cf-ip", root).value = ip;
+      if (user) $("#cf-user", root).value = user;
+      if (pass) $("#cf-pass", root).value = pass;
+      if (port && /^\\d+$/.test(port)) $("#cf-rtsp", root).value = port;
+      result.className = "form-note ok";
+      result.textContent = "QR reconhecido: endereço RTSP preenchido. Confira usuário e senha e teste a conexão.";
+      return;
+    }
+    if (ip || /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(value)) {
+      $("#cf-ip", root).value = ip || value;
+      if (user) $("#cf-user", root).value = user;
+      if (pass) $("#cf-pass", root).value = pass;
+      if (port && /^\\d+$/.test(port)) $("#cf-rtsp", root).value = port;
+      if (/yoosee|ycc365|gwell/i.test(brand + " " + value)) $("#cf-brand", root).value = "yoosee";
+      result.className = "form-note ok";
+      result.textContent = "QR reconhecido: IP e dados disponíveis preenchidos. Agora use Detectar automaticamente.";
+      return;
+    }
+    const uid = pick("uid", "uuid", "id", "device_id", "sn", "serial", "did");
+    result.className = "form-note warn";
+    result.textContent = uid
+      ? "Este QR contém um identificador da câmera (" + uid + "), mas não um endereço RTSP/IP. O identificador foi reconhecido; será necessário localizar a câmera na rede ou informar os dados locais. QR P2P proprietário não garante conexão direta."
+      : "O QR foi lido, mas seu formato não contém IP nem URL RTSP reconhecível. Conteúdo: " + value.slice(0, 240);
+  };
+  $("#cf-qr-start", root).addEventListener("click", async () => {
+    if (!window.Html5Qrcode) {
+      toast("Leitor QR", "Não foi possível carregar o mecanismo de leitura. Verifique a internet.", "err");
+      return;
+    }
+    const reader = $("#cf-qr-reader", root);
+    reader.hidden = false;
+    try {
+      qrScanner = new Html5Qrcode("cf-qr-reader");
+      await qrScanner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 230, height: 230 } },
+        async (decoded) => {
+          await stopQrScanner();
+          applyQrPayload(decoded);
+        },
+        () => {}
+      );
+    } catch (e) {
+      await stopQrScanner();
+      const result = $("#cf-qr-result", root);
+      result.hidden = false;
+      result.className = "form-note err";
+      result.textContent = "Não foi possível abrir a câmera: " + e.message + ". Verifique a permissão e use HTTPS ou localhost.";
+    }
+  });
   const note = $("#cf-note", root);
   const setNote = (kind, html) => { note.className = `form-note ${kind}`; note.innerHTML = html; };
 
-  $(".modal-close", root).addEventListener("click", closeModal);
+  $(".modal-close", root).addEventListener("click", async () => { await stopQrScanner(); closeModal(); });
   $(".modal-backdrop", root).addEventListener("click", (ev) => {
     if (ev.target === ev.currentTarget) closeModal();
   });
