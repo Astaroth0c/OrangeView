@@ -38,9 +38,13 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          choco install ffmpeg -y --no-progress
-          $ffmpeg = (Get-Command ffmpeg).Source
-          Copy-Item $ffmpeg server/ffmpeg-bundled.exe
+          $archive = Join-Path $env:RUNNER_TEMP "ffmpeg.zip"
+          $extract = Join-Path $env:RUNNER_TEMP "ffmpeg"
+          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile $archive
+          Expand-Archive -Path $archive -DestinationPath $extract -Force
+          $ffmpeg = Get-ChildItem -Path $extract -Filter ffmpeg.exe -Recurse | Where-Object { $_.Directory.Name -eq "bin" } | Select-Object -First 1
+          if (!$ffmpeg) { throw "FFmpeg não encontrado no pacote baixado." }
+          Copy-Item $ffmpeg.FullName server/ffmpeg-bundled.exe
 
       - name: Preparar FFmpeg (Linux)
         if: runner.os == 'Linux'
