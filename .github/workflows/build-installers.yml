@@ -44,7 +44,8 @@ jobs:
           Expand-Archive -Path $archive -DestinationPath $extract -Force
           $ffmpeg = Get-ChildItem -Path $extract -Filter ffmpeg.exe -Recurse | Where-Object { $_.Directory.Name -eq "bin" } | Select-Object -First 1
           if (!$ffmpeg) { throw "FFmpeg não encontrado no pacote baixado." }
-          Copy-Item $ffmpeg.FullName server/ffmpeg-bundled.exe
+          New-Item -ItemType Directory -Force server/ffmpeg-bundle | Out-Null
+          Copy-Item (Join-Path $ffmpeg.DirectoryName "*") server/ffmpeg-bundle -Recurse -Force
 
       - name: Preparar FFmpeg (Linux)
         if: runner.os == 'Linux'
@@ -72,7 +73,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          Copy-Item server/ffmpeg-bundled.exe server/dist/orangeview-server/ffmpeg.exe
+          Copy-Item server/ffmpeg-bundle/* server/dist/orangeview-server/ -Recurse -Force
           if (!(Test-Path server/dist/orangeview-server/orangeview-server.exe)) { throw "Executável do servidor não foi gerado." }
           if (!(Test-Path server/dist/orangeview-server/ffmpeg.exe)) { throw "FFmpeg não foi incluído." }
 
