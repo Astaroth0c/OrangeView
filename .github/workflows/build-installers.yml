@@ -1,4 +1,4 @@
-name: OrangeView - instaladores e APK
+name: OrangeView - instaladores completos
 
 on:
   workflow_dispatch:
@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   desktop:
-    name: Desktop ${{ matrix.os }}
+    name: Desktop completo ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -23,23 +23,83 @@ jobs:
         include:
           - os: windows-latest
             command: npm run dist:win
+            data_separator: ";"
           - os: ubuntu-latest
             command: npm run dist:linux
+            data_separator: ":"
     steps:
       - uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Preparar FFmpeg (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install ffmpeg -y --no-progress
+          New-Item -ItemType Directory -Force server/dist/orangeview-server | Out-Null
+          $ffmpeg = (Get-Command ffmpeg).Source
+          Copy-Item $ffmpeg server/dist/orangeview-server/ffmpeg.exe
+
+      - name: Preparar FFmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          mkdir -p server/dist/orangeview-server
+          cp "$(command -v ffmpeg)" server/dist/orangeview-server/ffmpeg
+          chmod +x server/dist/orangeview-server/ffmpeg
+
+      - name: Empacotar servidor Python
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r server/requirements.txt pyinstaller
+          python -m PyInstaller --noconfirm --clean --onedir \
+            --name orangeview-server \
+            --collect-all cv2 --collect-all numpy \
+            --collect-all uvicorn --collect-all fastapi \
+            --collect-all starlette --collect-all requests \
+            --add-data "server/web${{ matrix.data_separator }}web" \
+            server/run.py
+
+      - name: Copiar servidor empacotado para o instalador (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Copy-Item server/dist/orangeview-server/* server/dist/orangeview-server/ -Recurse -Force -ErrorAction SilentlyContinue
+          if (!(Test-Path server/dist/orangeview-server/orangeview-server.exe)) {
+            throw "Executável do servidor não foi gerado."
+          }
+          if (!(Test-Path server/dist/orangeview-server/ffmpeg.exe)) {
+            throw "FFmpeg não foi incluído no pacote."
+          }
+
+      - name: Validar servidor empacotado (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          test -x server/dist/orangeview-server/orangeview-server
+          test -x server/dist/orangeview-server/ffmpeg
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Instalar dependências
+
+      - name: Instalar dependências desktop
         working-directory: desktop
         run: npm install
-      - name: Gerar instaladores
+
+      - name: Gerar instalador com servidor integrado
         working-directory: desktop
         run: ${{ matrix.command }}
-      - name: Publicar artefatos
+
+      - name: Publicar instaladores
         uses: actions/upload-artifact@v4
         with:
-          name: OrangeView-${{ matrix.os }}
+          name: OrangeView-Completo-${{ matrix.os }}
           path: desktop/dist/*
           if-no-files-found: error
           retention-days: 14
