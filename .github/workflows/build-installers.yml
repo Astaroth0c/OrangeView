@@ -57,6 +57,7 @@ jobs:
           pip install -r server/requirements.txt pyinstaller
           python -m PyInstaller --noconfirm --clean --onedir \
             --name orangeview-server \
+            --distpath server/dist --workpath server/build \
             --collect-all cv2 --collect-all numpy \
             --collect-all uvicorn --collect-all fastapi \
             --collect-all starlette --collect-all requests \
