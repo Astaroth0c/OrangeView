@@ -77,7 +77,7 @@ async function startBackend() {
   const env = { ...process.env };
   const ffmpegDir = backendDirectory();
   env.PATH = ffmpegDir + path.delimiter + (env.PATH || "");
-  env.FFMPEG_BINARY = path.join(ffmpegDir, process.platform === "win32" ? "ffmpeg.exe" : "ffmpeg");
+  env.ORANGEVIEW_FFMPEG = path.join(ffmpegDir, process.platform === "win32" ? "ffmpeg.exe" : "ffmpeg");
 
   backend = spawn(executable, [
     "--host", "127.0.0.1",
