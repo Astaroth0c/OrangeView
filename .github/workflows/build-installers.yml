@@ -136,11 +136,21 @@ jobs:
         working-directory: desktop
         run: ${{ matrix.command }}
 
-      - name: Publicar instaladores
+      - name: Publicar instalador Windows
+        if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
         with:
-          name: OrangeView-Completo-${{ matrix.os }}
+          name: OrangeView-Instalador-Windows
           path: desktop/dist/OrangeView-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publicar instalador Linux
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: OrangeView-Instalador-Linux
+          path: desktop/dist/*.AppImage
           if-no-files-found: error
           retention-days: 14
 
