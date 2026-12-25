@@ -9,6 +9,7 @@ from __future__ import annotations
 import glob
 import json
 import subprocess
+import os
 from pathlib import Path
 
 # --------------------------------------------------------------------------- #
@@ -42,6 +43,10 @@ DEMO_SPECS: dict[str, dict] = {
 }
 
 W, H = 640, 360
+
+# O executável é incluído no instalador desktop; em execução via código-fonte,
+# mantém compatibilidade com o FFmpeg disponível no PATH.
+FFMPEG_BIN = os.environ.get("ORANGEVIEW_FFMPEG", "ffmpeg")
 
 _FONT_CACHE: str | None = None
 
@@ -160,7 +165,7 @@ def build_stream_args(cam: dict, cfg) -> list[str]:
     hls_dir.mkdir(parents=True, exist_ok=True)
     frames_dir.mkdir(parents=True, exist_ok=True)
 
-    args = ["ffmpeg", "-hide_banner", "-loglevel", "warning", "-nostdin", "-y"]
+    args = [FFMPEG_BIN, "-hide_banner", "-loglevel", "warning", "-nostdin", "-y"]
 
     if url.startswith("demo://"):
         spec_id = url.split("://", 1)[1] or "1"
