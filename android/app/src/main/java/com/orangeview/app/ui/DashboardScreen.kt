@@ -69,7 +69,7 @@ fun DashboardScreen() {
     LaunchedEffect(Unit) {
         while (true) {
             delay(10_000)
-            try { cameras = Api.get(ctx).cameras() } catch { /* ignora */ }
+            try { cameras = Api.get(ctx).cameras() } catch (e: Exception) { /* ignora */ }
         }
     }
 
