@@ -2,7 +2,7 @@
   "name": "orangeview-desktop",
   "productName": "OrangeView",
   "version": "1.1.0",
-  "description": "Cliente desktop do OrangeView - monitoramento de câmeras Yoosee",
+  "description": "OrangeView - monitoramento de câmeras com servidor local integrado",
   "main": "main.js",
   "author": "OrangeView",
   "license": "MIT",
@@ -18,24 +18,32 @@
   "build": {
     "appId": "com.orangeview.desktop",
     "productName": "OrangeView",
-    "directories": {
-      "output": "dist"
-    },
-    "files": [
-      "main.js",
-      "preload.js",
-      "config.json"
+    "directories": { "output": "dist" },
+    "files": [ "main.js", "preload.js" ],
+    "extraResources": [
+      {
+        "from": "../server/dist/orangeview-server",
+        "to": "backend",
+        "filter": [ "**/*" ]
+      }
     ],
     "win": {
-      "target": [
-        "nsis"
-      ]
+      "target": [ "nsis" ],
+      "artifactName": "OrangeView-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "OrangeView",
+      "deleteAppDataOnUninstall": false
     },
     "linux": {
-      "target": [
-        "AppImage"
-      ],
-      "category": "Video"
+      "target": [ "AppImage" ],
+      "category": "Video",
+      "artifactName": "OrangeView-${version}.${ext}"
     }
   }
 }
