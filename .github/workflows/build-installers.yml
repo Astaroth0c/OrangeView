@@ -35,6 +35,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Validar sintaxe do processo principal Electron
+        working-directory: desktop
+        run: node --check main.js
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
