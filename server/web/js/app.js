@@ -1431,6 +1431,37 @@ $("#btn-demo-reset").addEventListener("click", async () => {
   await refreshCameras();
 });
 
+/* Atualizações do aplicativo desktop (Electron). */
+(function setupDesktopUpdater(){
+  const checkBtn=$("#btn-check-updates"), installBtn=$("#btn-install-update"), status=$("#update-status");
+  if(!checkBtn || !status) return;
+  if(!window.orangeview?.isDesktop){
+    checkBtn.disabled=true;
+    status.textContent="Atualizações automáticas disponíveis na versão desktop instalada."; 
+    return;
+  }
+  status.textContent="OrangeView v"+(state.health?.version||"")+" instalado."; 
+  checkBtn.addEventListener("click",async()=>{
+    checkBtn.disabled=true;status.textContent="Verificando atualizações…";
+    try{const result=await window.orangeview.checkForUpdates();if(!result?.ok)status.textContent=result?.message||"Não foi possível iniciar a verificação.";}
+    catch(error){status.textContent="Erro ao verificar: "+error.message;}
+    finally{checkBtn.disabled=false;}
+  });
+  installBtn.addEventListener("click",async()=>{
+    installBtn.disabled=true;status.textContent="Reiniciando para instalar a atualização…";
+    try{await window.orangeview.installUpdate();}
+    catch(error){installBtn.disabled=false;status.textContent="Falha ao iniciar instalação: "+error.message;}
+  });
+  window.orangeview.onUpdateStatus((data)=>{
+    if(data.status==="checking")status.textContent="Consultando o servidor de atualizações…";
+    else if(data.status==="available")status.textContent="Nova versão "+data.version+" encontrada. Download iniciado…";
+    else if(data.status==="downloading")status.textContent="Baixando atualização: "+data.percent+"%."; 
+    else if(data.status==="downloaded"){status.textContent="Atualização "+data.version+" pronta para instalar.";installBtn.hidden=false;}
+    else if(data.status==="not-available")status.textContent="Você já está usando a versão mais recente (v"+(data.version||"") +").";
+    else if(data.status==="error")status.textContent="Não foi possível atualizar: "+(data.message||"erro desconhecido");
+  });
+})();
+
 /* ------------------------------------------------------------------- */
 /*  WebSocket (eventos em tempo real)                                  */
 /* ------------------------------------------------------------------- */
