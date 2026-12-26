@@ -149,7 +149,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: OrangeView-Instalador-Windows
-          path: desktop/dist/OrangeView-Setup-*.exe
+          path: |
+            desktop/dist/OrangeView-Setup-*.exe
+            desktop/dist/*.blockmap
+            desktop/dist/latest.yml
           if-no-files-found: error
           retention-days: 14
 
@@ -158,7 +161,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: OrangeView-Instalador-Linux
-          path: desktop/dist/*.AppImage
+          path: |
+            desktop/dist/*.AppImage
+            desktop/dist/*.blockmap
+            desktop/dist/latest-linux.yml
           if-no-files-found: error
           retention-days: 14
 
