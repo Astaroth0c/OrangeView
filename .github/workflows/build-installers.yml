@@ -10,6 +10,10 @@ on:
       - "server/**"
       - ".github/workflows/build-installers.yml"
 
+concurrency:
+  group: orangeview-installers-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
