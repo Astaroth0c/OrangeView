@@ -196,7 +196,7 @@ jobs:
   release:
     name: Publicar versão oficial
     needs: [desktop]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/release/1.2.2'
     runs-on: ubuntu-latest
     steps:
       - name: Baixar instaladores gerados
@@ -209,8 +209,8 @@ jobs:
       - name: Criar Release e publicar instaladores
         uses: softprops/action-gh-release@v2
         with:
-          name: OrangeView ${{ github.ref_name }}
-          tag_name: ${{ github.ref_name }}
+          name: OrangeView v1.2.2
+          tag_name: v1.2.2
           target_commitish: ${{ github.sha }}
           generate_release_notes: true
           files: |
