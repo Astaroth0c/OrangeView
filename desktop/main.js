@@ -161,9 +161,7 @@ function configureAutoUpdates() {
   });
   autoUpdater.on("error", error => { console.error("OrangeView: falha na atualização automática:", error); sendUpdateStatus("error", { message: error.message }); });
 
-  const check = () => autoUpdater.checkForUpdates().catch(error => {
-    console.error("OrangeView: não foi possível verificar atualizações:", error);
-  });
+  const check = () => checkForUpdatesManually();
 
   setTimeout(check, 12000);
   setInterval(check, 4 * 60 * 60 * 1000);
