@@ -523,6 +523,64 @@ async function refreshCameras() {
   else loadStats();
 }
 
+function openShareForm() {
+  const root = $("#modal-root");
+  root.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal narrow">
+        <div class="modal-head"><h3>Adicionar por compartilhamento</h3><button class="icon-btn modal-close"><svg><use href="#i-x"/></svg></button></div>
+        <div class="modal-body">
+          <p class="panel-hint">Cole o link de convite gerado pelo Yoosee ou YCC365. O OrangeView identifica o dispositivo e guarda os metadados sem armazenar o código secreto.</p>
+          <div class="form-row"><label>Link ou convite</label><textarea id="share-url" class="input" rows="4" placeholder="Cole aqui o link de compartilhamento..."></textarea></div>
+          <div id="share-inspect-result" class="form-note"></div>
+          <div class="form-row"><button class="btn" id="share-inspect">Analisar convite</button></div>
+          <div id="share-details" hidden></div>
+        </div>
+        <div class="modal-foot"><button class="btn" id="share-cancel">Fechar</button><button class="btn primary" id="share-save" disabled>Guardar convite</button></div>
+      </div>
+    </div>`;
+  const close=()=>closeModal();
+  $(".modal-close",root).addEventListener("click",close);
+  $("#share-cancel",root).addEventListener("click",close);
+  let inspected=false;
+  $("#share-inspect",root).addEventListener("click",async()=>{
+    const url=$("#share-url",root).value.trim(), out=$("#share-inspect-result",root);
+    if(!url){out.className="form-note err";out.textContent="Cole o link primeiro.";return;}
+    out.className="form-note warn";out.textContent="Analisando convite…";
+    try{
+      const data=await api.post("/api/shares/inspect",{url});
+      inspected=true;
+      out.className="form-note ok";
+      out.textContent=(data.brand==="yoosee"?"Yoosee":"YCC365")+" reconhecido. Dispositivo: "+(data.device_id||"não informado")+". "+(data.expires_at?"Validade: "+new Date(data.expires_at*1000).toLocaleString("pt-BR")+". ":"")+data.message;
+      $("#share-details",root).hidden=false;
+      $("#share-details",root).textContent="Permissão: "+(data.permission||"não informada")+" · App: "+(data.app_version||"não informada");
+      $("#share-save",root).disabled=false;
+    }catch(e){inspected=false;out.className="form-note err";out.textContent=e.message;$("#share-save",root).disabled=true;}
+  });
+  $("#share-save",root).addEventListener("click",async()=>{
+    if(!inspected)return;
+    const btn=$("#share-save",root);btn.disabled=true;btn.textContent="Guardando…";
+    try{await api.post("/api/shares",{url:$("#share-url",root).value.trim()});toast("Convite guardado","Metadados salvos. A conexão P2P ainda depende de SDK/API autorizado; tente a descoberta local para acessar a câmera sem o app.","ok",6500);close();await loadShareInvites();}
+    catch(e){toast("Não foi possível guardar",e.message,"err");btn.disabled=false;btn.textContent="Guardar convite";}
+  });
+}
+
+async function loadShareInvites(){
+  const target=$("#share-list");if(!target)return;
+  try{
+    const shares=await api.get("/api/shares");target.innerHTML="";
+    if(!shares.length){target.textContent="Nenhum convite importado.";return;}
+    for(const share of shares){
+      const chip=document.createElement("span");chip.className="device-chip";
+      const label=document.createElement("span");label.textContent=(share.brand==="yoosee"?"Yoosee":"YCC365")+" · "+(share.device_id||"ID não informado")+" · Pendente";
+      const del=document.createElement("button");del.className="btn ghost small";del.textContent="Remover";
+      del.addEventListener("click",async()=>{await api.del("/api/shares/"+share.id);await loadShareInvites();});
+      chip.append(label,del);target.appendChild(chip);
+    }
+  }catch(e){target.textContent="Não foi possível carregar os convites: "+e.message;}
+}
+$("#btn-share-cam")?.addEventListener("click",openShareForm);
+
 $("#btn-discover").addEventListener("click", async (ev) => {
   const btn = ev.currentTarget;
   btn.disabled = true;
