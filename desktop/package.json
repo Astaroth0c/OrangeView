@@ -1,7 +1,7 @@
 {
   "name": "orangeview-desktop",
   "productName": "OrangeView",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "OrangeView - monitoramento de câmeras com servidor local integrado",
   "main": "main.js",
   "author": "OrangeView",
@@ -62,6 +62,17 @@
       "category": "Video",
       "artifactName": "OrangeView-${version}.${ext}",
       "icon": "assets/orangeview.png"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Astaroth0c",
+        "repo": "OrangeView",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.6.2"
   }
 }

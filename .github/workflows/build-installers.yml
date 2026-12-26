@@ -3,7 +3,8 @@ name: OrangeView - instaladores completos
 on:
   workflow_dispatch:
   push:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "fix/**"]
+    tags: ["v*"]
     paths:
       - "desktop/**"
       - "android/**"
@@ -15,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   desktop:
@@ -33,6 +34,10 @@ jobs:
             data_separator: ":"
     steps:
       - uses: actions/checkout@v4
+
+      - name: Validar sintaxe do processo principal Electron
+        working-directory: desktop
+        run: node --check main.js
 
       - uses: actions/setup-python@v5
         with:
@@ -148,7 +153,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: OrangeView-Instalador-Windows
-          path: desktop/dist/OrangeView-Setup-*.exe
+          path: |
+            desktop/dist/OrangeView-Setup-*.exe
+            desktop/dist/*.blockmap
+            desktop/dist/latest.yml
           if-no-files-found: error
           retention-days: 14
 
@@ -157,7 +165,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: OrangeView-Instalador-Linux
-          path: desktop/dist/*.AppImage
+          path: |
+            desktop/dist/*.AppImage
+            desktop/dist/*.blockmap
+            desktop/dist/latest-linux.yml
           if-no-files-found: error
           retention-days: 14
 
@@ -181,3 +192,24 @@ jobs:
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+
+  release:
+    name: Publicar versão oficial
+    needs: [desktop]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar instaladores gerados
+        uses: actions/download-artifact@v4
+        with:
+          pattern: OrangeView-Instalador-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Criar Release e publicar instaladores
+        uses: softprops/action-gh-release@v2
+        with:
+          name: OrangeView ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            release-assets/*
