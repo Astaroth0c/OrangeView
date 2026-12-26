@@ -101,3 +101,9 @@ class ConfigImportRequest(BaseModel):
 
 class ShareInviteIn(BaseModel):
     url: str = Field(min_length=12, max_length=4096)
+
+
+class ShareAutoAddIn(ShareInviteIn):
+    """Convite Yoosee/YCC365 com credenciais locais opcionais para RTSP."""
+    username: str = Field(default="admin", max_length=80)
+    password: str = Field(default="", max_length=256)
