@@ -294,11 +294,11 @@ def delete_camera_share(request: Request, share_id: int):
 
 @router.post("/api/discover")
 def discover(request: Request):
-    devices = discovery.ws_discover(timeout=3.5)
+    devices = discovery.network_discover(timeout=3.0)
     return DiscoverResult(
         ok=bool(devices),
         devices=devices,
-        message=("Câmeras ONVIF encontradas na rede local."
+        message=("Dispositivos com ONVIF/RTSP encontrados na rede local."
                  if devices else
                  "Nenhuma câmera ONVIF respondeu na rede local. "
                  "Você pode adicionar manualmente pelo IP."),
