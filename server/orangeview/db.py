@@ -185,7 +185,7 @@ class Database:
     def insert_share(self, share: dict) -> int:
         return self.execute(
             "INSERT INTO camera_shares (brand, device_id, sharer_name, permission, app_version, expires_at, invite_hash, status, created_at) VALUES (?,?,?,?,?,?,?,?,?)",
-            (share["brand"], share.get("device_id", ""), share.get("sharer_name", ""), share.get("permission", ""), share.get("app_version", ""), share.get("expires_at"), share["invite_hash"], "pending", time.time()),
+            (share["brand"], share.get("device_id", ""), share.get("sharer_name", ""), share.get("permission", ""), share.get("app_version", ""), share.get("expires_at"), share["invite_hash"], "expired" if share.get("expired") else "pending", time.time()),
         )
 
     def delete_share(self, share_id: int) -> None:
