@@ -774,7 +774,7 @@ function openCameraForm(camId = null, presetIp = "", presetBrand = "") {
         : "";
       $("#cf-brand", root).value = "yoosee";
       result.className = "form-note warn";
-      result.textContent = "Convite de compartilhamento Yoosee reconhecido"
+      result.textContent = (isYooseeShare ? "Convite de compartilhamento Yoosee reconhecido" : "Convite de compartilhamento YCC365 reconhecido")
         + (deviceId ? " (dispositivo " + deviceId + ")" : "")
         + (sharerName ? ". Compartilhado por " + sharerName : "")
         + (expireDate ? ". Convite válido até " + expireDate : "")
