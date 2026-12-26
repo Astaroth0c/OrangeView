@@ -75,3 +75,52 @@ def _guess_brand(scope_text: str) -> str:
     if "onvif" in low:
         return "onvif"
     return ""
+
+
+# Descoberta complementar: câmeras RTSP sem resposta WS-Discovery.
+def network_discover(timeout: float = 3.0) -> list[dict]:
+    import concurrent.futures
+    import ipaddress
+    import socket
+
+    local_ip = ""
+    probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        probe.connect(("192.0.2.1", 9))
+        local_ip = probe.getsockname()[0]
+    except OSError:
+        pass
+    finally:
+        probe.close()
+    devices = {item["ip"]: item for item in ws_discover(timeout=timeout)}
+    if not local_ip or local_ip.startswith("127."):
+        return list(devices.values())
+    try:
+        network = ipaddress.ip_network(f"{local_ip}/24", strict=False)
+    except ValueError:
+        return list(devices.values())
+    ports = (554, 8554, 8899)
+    def check(ip: str) -> tuple[str, list[int]]:
+        opened = []
+        for port in ports:
+            try:
+                with socket.create_connection((ip, port), timeout=min(timeout, 0.18)):
+                    opened.append(port)
+            except OSError:
+                continue
+        return ip, opened
+    with concurrent.futures.ThreadPoolExecutor(max_workers=64) as pool:
+        futures = [pool.submit(check, str(ip)) for ip in network.hosts() if str(ip) != local_ip]
+        for future in concurrent.futures.as_completed(futures, timeout=timeout + 2):
+            try:
+                ip, opened = future.result()
+            except Exception:
+                continue
+            if not opened:
+                continue
+            current = devices.get(ip, {"ip": ip, "xaddr": "", "brand_guess": ""})
+            current["ports"] = sorted(set(current.get("ports", []) + opened))
+            if 8554 in opened or 8899 in opened:
+                current["brand_guess"] = "yoosee"
+            devices[ip] = current
+    return list(devices.values())
