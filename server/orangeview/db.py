@@ -45,6 +45,19 @@ CREATE TABLE IF NOT EXISTS settings (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS camera_shares (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    brand TEXT NOT NULL,
+    device_id TEXT NOT NULL DEFAULT '',
+    sharer_name TEXT NOT NULL DEFAULT '',
+    permission TEXT NOT NULL DEFAULT '',
+    app_version TEXT NOT NULL DEFAULT '',
+    expires_at REAL,
+    invite_hash TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'pending',
+    created_at REAL NOT NULL
+);
 """
 
 DEFAULT_SETTINGS = {
@@ -162,6 +175,21 @@ class Database:
     def delete_camera(self, cam_id: int) -> None:
         self.execute("DELETE FROM cameras WHERE id = ?", (cam_id,))
         self.execute("DELETE FROM events WHERE camera_id = ?", (cam_id,))
+
+    # ------------------------------------------------------------------ #
+    # Convites de compartilhamento (o código secreto nunca é armazenado)
+    # ------------------------------------------------------------------ #
+    def list_shares(self) -> list[dict]:
+        return self.query("SELECT id, brand, device_id, sharer_name, permission, app_version, expires_at, status, created_at FROM camera_shares ORDER BY id DESC")
+
+    def insert_share(self, share: dict) -> int:
+        return self.execute(
+            "INSERT INTO camera_shares (brand, device_id, sharer_name, permission, app_version, expires_at, invite_hash, status, created_at) VALUES (?,?,?,?,?,?,?,?,?)",
+            (share["brand"], share.get("device_id", ""), share.get("sharer_name", ""), share.get("permission", ""), share.get("app_version", ""), share.get("expires_at"), share["invite_hash"], "pending", time.time()),
+        )
+
+    def delete_share(self, share_id: int) -> None:
+        self.execute("DELETE FROM camera_shares WHERE id = ?", (share_id,))
 
     # ------------------------------------------------------------------ #
     # Eventos
