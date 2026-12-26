@@ -3,7 +3,7 @@ name: OrangeView - instaladores completos
 on:
   workflow_dispatch:
   push:
-    branches: [main, "feat/**", "fix/**"]
+    branches: [main, "feat/**", "fix/**", "release/**"]
     tags: ["v*"]
     paths:
       - "desktop/**"
