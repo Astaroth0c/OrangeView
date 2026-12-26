@@ -2,6 +2,7 @@
 "use strict";
 
 const { app, BrowserWindow, Menu, shell, dialog } = require("electron");
+const { autoUpdater } = require("electron-updater");
 const fs = require("fs");
 const path = require("path");
 const net = require("net");
@@ -113,7 +114,6 @@ function stopBackend() {
   backend = null;
   try {
     if (process.platform === "win32" && processToStop.pid) {
-      // Encerra também os processos FFmpeg iniciados pelo servidor.
       spawn("taskkill", ["/pid", String(processToStop.pid), "/T", "/F"], {
         windowsHide: true,
         stdio: "ignore",
@@ -126,6 +126,36 @@ function stopBackend() {
   }
 }
 
+function configureAutoUpdates() {
+  if (!app.isPackaged) return;
+
+  autoUpdater.logger = console;
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.allowDowngrade = false;
+
+  autoUpdater.on("checking-for-update", () => console.log("OrangeView: verificando atualizações."));
+  autoUpdater.on("update-available", info => console.log("OrangeView: atualização encontrada:", info.version));
+  autoUpdater.on("update-not-available", () => console.log("OrangeView: aplicativo atualizado."));
+  autoUpdater.on("download-progress", progress => {
+    console.log("OrangeView: download da atualização", Math.round(progress.percent) + "%");
+  });
+  autoUpdater.on("update-downloaded", info => {
+    console.log("OrangeView: atualização", info.version, "baixada; será instalada ao fechar o aplicativo.");
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("orangeview:update-downloaded", { version: info.version });
+    }
+  });
+  autoUpdater.on("error", error => console.error("OrangeView: falha na atualização automática:", error));
+
+  const check = () => autoUpdater.checkForUpdates().catch(error => {
+    console.error("OrangeView: não foi possível verificar atualizações:", error);
+  });
+
+  setTimeout(check, 12000);
+  setInterval(check, 4 * 60 * 60 * 1000);
+}
+
 function createWindow(url) {
   mainWindow = new BrowserWindow({
     width: 1360,
@@ -133,7 +163,8 @@ function createWindow(url) {
     minWidth: 1020,
     minHeight: 640,
     backgroundColor: "#0b0d12",
-    title: "OrangeView",\n    icon: path.join(__dirname, "assets", "orangeview.png"),
+    title: "OrangeView",
+    icon: path.join(__dirname, "assets", "orangeview.png"),
     autoHideMenuBar: false,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
@@ -163,8 +194,17 @@ function buildMenu() {
       { role: "toggleDevTools", label: "Ferramentas do desenvolvedor" },
     ]},
     { label: "Ajuda", submenu: [
+      { label: "Verificar atualizações", click: () => {
+        if (!app.isPackaged) {
+          dialog.showMessageBox({ type: "info", message: "A verificação de atualizações funciona na versão instalada." });
+          return;
+        }
+        autoUpdater.checkForUpdates().catch(error => {
+          dialog.showErrorBox("OrangeView", "Não foi possível verificar atualizações.\n" + error.message);
+        });
+      }},
       { label: "Sobre o OrangeView", click: () => dialog.showMessageBox({
-        type: "info", title: "Sobre o OrangeView", message: "OrangeView v1.2.0",
+        type: "info", title: "Sobre o OrangeView", message: "OrangeView v" + app.getVersion(),
         detail: "Aplicativo desktop com servidor local integrado.\nOs dados ficam salvos no perfil do usuário.",
       })},
     ]},
@@ -173,6 +213,7 @@ function buildMenu() {
 
 app.whenReady().then(async () => {
   buildMenu();
+  configureAutoUpdates();
   try {
     const url = await startBackend();
     createWindow(url);
