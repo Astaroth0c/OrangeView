@@ -56,7 +56,8 @@ class ProbeResult(BaseModel):
 class DiscoveredDevice(BaseModel):
     ip: str
     xaddr: str
-    brand_guess: str = ""\n    ports: list[int] = []
+    brand_guess: str = ""
+    ports: list[int] = []
 
 
 class DiscoverResult(BaseModel):
