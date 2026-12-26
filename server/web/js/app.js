@@ -762,7 +762,9 @@ function openCameraForm(camId = null, presetIp = "", presetBrand = "") {
     const isYooseeShare = !!parsedUrl
       && /(^|\.)share\.yoosee\.com$/i.test(parsedUrl.hostname)
       && /\/share\/index\.html$/i.test(parsedUrl.pathname);
-    if (isYooseeShare) {
+    const isYcc365Share = !!parsedUrl
+      && /(ycc365|closeli)/i.test(parsedUrl.hostname);
+    if (isYooseeShare || isYcc365Share) {
       const inviteCode = pick("InviteCode");
       const deviceId = pick("DeviceID", "device_id", "did");
       const sharerName = pick("SharerName");
