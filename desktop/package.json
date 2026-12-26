@@ -27,7 +27,8 @@
     },
     "files": [
       "main.js",
-      "preload.js"
+      "preload.js",
+      "assets/orangeview.png"
     ],
     "extraResources": [
       {
