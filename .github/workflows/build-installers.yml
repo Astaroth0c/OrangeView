@@ -64,6 +64,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r server/requirements.txt pyinstaller
           PYTHONPATH=server python -m unittest discover -s server/tests -v
+          node --check server/web/js/app.js
           python -m PyInstaller --noconfirm --clean --onedir \
             --name orangeview-server \
             --distpath server/dist --workpath server/build \
