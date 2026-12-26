@@ -1,7 +1,7 @@
 /* Ponte segura entre a interface web e o Electron. */
 "use strict";
 
-const { contextBridge } = require("electron");
+const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("orangeview", {
   isDesktop: true,
