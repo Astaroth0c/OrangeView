@@ -107,3 +107,4 @@ class ShareAutoAddIn(ShareInviteIn):
     """Convite Yoosee/YCC365 com credenciais locais opcionais para RTSP."""
     username: str = Field(default="admin", max_length=80)
     password: str = Field(default="", max_length=256)
+    selected_ip: str = Field(default="", max_length=64)
