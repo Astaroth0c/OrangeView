@@ -9,27 +9,41 @@
   "scripts": {
     "start": "electron .",
     "dist:win": "electron-builder --win nsis",
-    "dist:linux": "electron-builder --linux AppImage"
+    "dist:linux": "electron-builder --linux AppImage",
+    "pre-dist:win": "node build-icons.cjs",
+    "pre-dist:linux": "node build-icons.cjs"
   },
   "devDependencies": {
     "electron": "^33.2.0",
-    "electron-builder": "^25.1.8"
+    "electron-builder": "^25.1.8",
+    "sharp": "^0.34.3",
+    "png-to-ico": "^2.1.8"
   },
   "build": {
     "appId": "com.orangeview.desktop",
     "productName": "OrangeView",
-    "directories": { "output": "dist" },
-    "files": [ "main.js", "preload.js" ],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js"
+    ],
     "extraResources": [
       {
         "from": "../server/dist/orangeview-server",
         "to": "backend",
-        "filter": [ "**/*" ]
+        "filter": [
+          "**/*"
+        ]
       }
     ],
     "win": {
-      "target": [ "nsis" ],
-      "artifactName": "OrangeView-Setup-${version}.${ext}"
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "OrangeView-Setup-${version}.${ext}",
+      "icon": "assets/orangeview.ico"
     },
     "nsis": {
       "oneClick": false,
@@ -41,9 +55,12 @@
       "deleteAppDataOnUninstall": false
     },
     "linux": {
-      "target": [ "AppImage" ],
+      "target": [
+        "AppImage"
+      ],
       "category": "Video",
-      "artifactName": "OrangeView-${version}.${ext}"
+      "artifactName": "OrangeView-${version}.${ext}",
+      "icon": "assets/orangeview.png"
     }
   }
 }
