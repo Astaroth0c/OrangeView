@@ -68,7 +68,7 @@ fun EventsScreen() {
     LaunchedEffect(Unit) {
         while (true) {
             delay(8_000)
-            try { events = Api.get(ctx).events() } catch { /* ignora */ }
+            try { events = Api.get(ctx).events() } catch (e: Exception) { /* ignora */ }
         }
     }
 

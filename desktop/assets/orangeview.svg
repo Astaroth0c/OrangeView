@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffb52e"/><stop offset=".48" stop-color="#ff7900"/><stop offset="1" stop-color="#e94700"/></linearGradient>
+ <radialGradient id="lens"><stop stop-color="#e9faff"/><stop offset=".16" stop-color="#168bd2"/><stop offset=".48" stop-color="#061a37"/><stop offset=".78" stop-color="#10131d"/><stop offset="1" stop-color="#ff8a00"/></radialGradient>
+ <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#aeb8c8"/><stop offset="1" stop-color="#e8edf5"/></linearGradient>
+ <filter id="shadow"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<rect width="512" height="512" rx="112" fill="#090d15"/>
+<path d="M256 24 464 144v224L256 488 48 368V144Z" fill="#000" opacity=".5" filter="url(#shadow)"/>
+<path d="M256 22 462 141v230L256 490 50 371V141Z" fill="url(#orange)" stroke="#ffc45b" stroke-width="9"/>
+<path d="M256 55 430 155v202L256 457 82 357V155Z" fill="#111722" stroke="#343d4c" stroke-width="8"/>
+<path d="M70 256Q256 64 442 256 256 448 70 256Z" fill="url(#metal)" stroke="#f7f9ff" stroke-width="7"/>
+<path d="M108 256Q256 112 404 256 256 400 108 256Z" fill="#111722" stroke="#ff7a00" stroke-width="12"/>
+<circle cx="256" cy="256" r="116" fill="#090e19" stroke="#aeb8c8" stroke-width="13"/>
+<circle cx="256" cy="256" r="91" fill="url(#lens)" stroke="#ff8b00" stroke-width="9"/>
+<circle cx="256" cy="256" r="54" fill="#07101f" stroke="#2da9f4" stroke-width="8"/>
+<circle cx="256" cy="256" r="25" fill="#020611" stroke="#d6f4ff" stroke-width="5"/>
+<circle cx="235" cy="231" r="14" fill="#fff" opacity=".95"/>
+<circle cx="288" cy="284" r="9" fill="#ff8c22"/>
+<path d="M112 256Q256 112 400 256" fill="none" stroke="#fff" stroke-width="8" opacity=".75"/>
+</svg>

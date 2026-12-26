@@ -1,0 +1,183 @@
+name: OrangeView - instaladores completos
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "feat/**"]
+    paths:
+      - "desktop/**"
+      - "android/**"
+      - "server/**"
+      - ".github/workflows/build-installers.yml"
+
+concurrency:
+  group: orangeview-installers-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    name: Desktop completo ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            command: npm run dist:win
+            data_separator: ";"
+          - os: ubuntu-latest
+            command: npm run dist:linux
+            data_separator: ":"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Baixar FFmpeg (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP "ffmpeg.zip"
+          $extract = Join-Path $env:RUNNER_TEMP "ffmpeg"
+          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile $archive
+          Expand-Archive -Path $archive -DestinationPath $extract -Force
+          $ffmpeg = Get-ChildItem -Path $extract -Filter ffmpeg.exe -Recurse | Where-Object { $_.Directory.Name -eq "bin" } | Select-Object -First 1
+          if (!$ffmpeg) { throw "FFmpeg não encontrado no pacote baixado." }
+          New-Item -ItemType Directory -Force server/ffmpeg-bundle | Out-Null
+          Copy-Item (Join-Path $ffmpeg.DirectoryName "*") server/ffmpeg-bundle -Recurse -Force
+
+      - name: Preparar FFmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p server/ffmpeg-bundle
+          curl -L --fail --retry 3 "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz" -o /tmp/ffmpeg-static.tar.xz
+          tar -xJf /tmp/ffmpeg-static.tar.xz -C /tmp
+          ffmpeg_dir="$(find /tmp -maxdepth 2 -type f -name ffmpeg -perm -111 -printf '%h\n' | head -n 1)"
+          test -n "$ffmpeg_dir"
+          cp "$ffmpeg_dir/ffmpeg" server/ffmpeg-bundle/ffmpeg
+          chmod +x server/ffmpeg-bundle/ffmpeg
+
+      - name: Empacotar servidor Python
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r server/requirements.txt pyinstaller
+          PYTHONPATH=server python -m unittest discover -s server/tests -v
+          node --check server/web/js/app.js
+          python -m PyInstaller --noconfirm --clean --onedir \
+            --name orangeview-server \
+            --distpath server/dist --workpath server/build \
+            --collect-all cv2 --collect-all numpy \
+            --collect-all uvicorn --collect-all fastapi \
+            --collect-all starlette --collect-all requests \
+            --collect-submodules orangeview \
+            --add-data "server/web${{ matrix.data_separator }}web" \
+            server/run.py
+
+      - name: Incluir FFmpeg no servidor empacotado (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Copy-Item server/ffmpeg-bundle/* server/dist/orangeview-server/ -Recurse -Force
+          if (!(Test-Path server/dist/orangeview-server/orangeview-server.exe)) { throw "Executável do servidor não foi gerado." }
+          if (!(Test-Path server/dist/orangeview-server/ffmpeg.exe)) { throw "FFmpeg não foi incluído." }
+
+      - name: Incluir FFmpeg no servidor empacotado (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          cp server/ffmpeg-bundle/ffmpeg server/dist/orangeview-server/ffmpeg
+          chmod +x server/dist/orangeview-server/ffmpeg
+          test -x server/dist/orangeview-server/orangeview-server
+          test -x server/dist/orangeview-server/ffmpeg
+
+      - name: Testar servidor empacotado (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $data = Join-Path $env:RUNNER_TEMP "orangeview-smoke"
+          $proc = Start-Process -FilePath "server/dist/orangeview-server/orangeview-server.exe" -ArgumentList @("--host", "127.0.0.1", "--port", "18765", "--data-dir", $data) -PassThru -WindowStyle Hidden
+          try {
+            $ready = $false
+            for ($i = 0; $i -lt 45; $i++) {
+              if ($proc.HasExited) { throw "Servidor empacotado encerrou antes de responder." }
+              try {
+                $response = Invoke-WebRequest -Uri "http://127.0.0.1:18765/" -UseBasicParsing -TimeoutSec 2
+                if ($response.StatusCode -eq 200) { $ready = $true; break }
+              } catch {}
+              Start-Sleep -Seconds 1
+            }
+            if (!$ready) { throw "Servidor empacotado não respondeu em 45 segundos." }
+          } finally {
+            if (!$proc.HasExited) { & taskkill /PID $proc.Id /T /F | Out-Null }
+          }
+
+      - name: Testar servidor empacotado (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p /tmp/orangeview-smoke
+          server/dist/orangeview-server/orangeview-server --host 127.0.0.1 --port 18765 --data-dir /tmp/orangeview-smoke &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+          ready=0
+          for i in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:18765/ >/dev/null; then ready=1; break; fi
+            if ! kill -0 "$pid" 2>/dev/null; then echo "Servidor empacotado encerrou inesperadamente."; exit 1; fi
+            sleep 1
+          done
+          test "$ready" -eq 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar dependências desktop
+        working-directory: desktop
+        run: npm install
+
+      - name: Gerar instalador com servidor integrado
+        working-directory: desktop
+        run: ${{ matrix.command }}
+
+      - name: Publicar instalador Windows
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: OrangeView-Instalador-Windows
+          path: desktop/dist/OrangeView-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publicar instalador Linux
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: OrangeView-Instalador-Linux
+          path: desktop/dist/*.AppImage
+          if-no-files-found: error
+          retention-days: 14
+
+  android:
+    name: APK Android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compilar APK de testes
+        working-directory: android
+        run: gradle --no-daemon assembleDebug
+      - name: Publicar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: OrangeView-Android-APK
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14

@@ -523,6 +523,64 @@ async function refreshCameras() {
   else loadStats();
 }
 
+function openShareForm() {
+  const root = $("#modal-root");
+  root.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal narrow">
+        <div class="modal-head"><h3>Adicionar por compartilhamento</h3><button class="icon-btn modal-close"><svg><use href="#i-x"/></svg></button></div>
+        <div class="modal-body">
+          <p class="panel-hint">Cole o link de convite gerado pelo Yoosee ou YCC365. O OrangeView identifica o dispositivo e guarda os metadados sem armazenar o código secreto.</p>
+          <div class="form-row"><label>Link ou convite</label><textarea id="share-url" class="input" rows="4" placeholder="Cole aqui o link de compartilhamento..."></textarea></div>
+          <div id="share-inspect-result" class="form-note"></div>
+          <div class="form-row"><button class="btn" id="share-inspect">Analisar convite</button></div>
+          <div id="share-details" hidden></div>
+        </div>
+        <div class="modal-foot"><button class="btn" id="share-cancel">Fechar</button><button class="btn primary" id="share-save" disabled>Guardar convite</button></div>
+      </div>
+    </div>`;
+  const close=()=>closeModal();
+  $(".modal-close",root).addEventListener("click",close);
+  $("#share-cancel",root).addEventListener("click",close);
+  let inspected=false;
+  $("#share-inspect",root).addEventListener("click",async()=>{
+    const url=$("#share-url",root).value.trim(), out=$("#share-inspect-result",root);
+    if(!url){out.className="form-note err";out.textContent="Cole o link primeiro.";return;}
+    out.className="form-note warn";out.textContent="Analisando convite…";
+    try{
+      const data=await api.post("/api/shares/inspect",{url});
+      inspected=true;
+      out.className="form-note ok";
+      out.textContent=(data.brand==="yoosee"?"Yoosee":"YCC365")+" reconhecido. Dispositivo: "+(data.device_id||"não informado")+". "+(data.expires_at?"Validade: "+new Date(data.expires_at*1000).toLocaleString("pt-BR")+". ":"")+data.message;
+      $("#share-details",root).hidden=false;
+      $("#share-details",root).textContent="Permissão: "+(data.permission||"não informada")+" · App: "+(data.app_version||"não informada");
+      $("#share-save",root).disabled=false;
+    }catch(e){inspected=false;out.className="form-note err";out.textContent=e.message;$("#share-save",root).disabled=true;}
+  });
+  $("#share-save",root).addEventListener("click",async()=>{
+    if(!inspected)return;
+    const btn=$("#share-save",root);btn.disabled=true;btn.textContent="Guardando…";
+    try{await api.post("/api/shares",{url:$("#share-url",root).value.trim()});toast("Convite guardado","Metadados salvos. A conexão P2P ainda depende de SDK/API autorizado; tente a descoberta local para acessar a câmera sem o app.","ok",6500);close();await loadShareInvites();}
+    catch(e){toast("Não foi possível guardar",e.message,"err");btn.disabled=false;btn.textContent="Guardar convite";}
+  });
+}
+
+async function loadShareInvites(){
+  const target=$("#share-list");if(!target)return;
+  try{
+    const shares=await api.get("/api/shares");target.innerHTML="";
+    if(!shares.length){target.textContent="Nenhum convite importado.";return;}
+    for(const share of shares){
+      const chip=document.createElement("span");chip.className="device-chip";
+      const label=document.createElement("span");label.textContent=(share.brand==="yoosee"?"Yoosee":"YCC365")+" · "+(share.device_id||"ID não informado")+" · Pendente";
+      const del=document.createElement("button");del.className="btn ghost small";del.textContent="Remover";
+      del.addEventListener("click",async()=>{await api.del("/api/shares/"+share.id);await loadShareInvites();});
+      chip.append(label,del);target.appendChild(chip);
+    }
+  }catch(e){target.textContent="Não foi possível carregar os convites: "+e.message;}
+}
+$("#btn-share-cam")?.addEventListener("click",openShareForm);
+
 $("#btn-discover").addEventListener("click", async (ev) => {
   const btn = ev.currentTarget;
   btn.disabled = true;
@@ -537,8 +595,8 @@ $("#btn-discover").addEventListener("click", async (ev) => {
     for (const d of res.devices) {
       const chip = document.createElement("button");
       chip.className = "device-chip";
-      chip.innerHTML = `<svg><use href="#i-cam"/></svg> ${esc(d.ip)}
-        ${d.brand_guess === "yoosee" ? '<span class="chip orange">Yoosee</span>' : ""}`;
+      chip.innerHTML = `<svg><use href="#i-cam"/></svg> ${esc(d.ip)}${d.ports?.length ? " · portas " + esc(d.ports.join(", ")) : ""}
+        ${d.brand_guess === "yoosee" ? '<span class="chip orange">Yoosee / YCC365 provável</span>' : ""}`;
       chip.addEventListener("click", () => openCameraForm(null, d.ip, d.brand_guess));
       chips.appendChild(chip);
     }
@@ -567,6 +625,12 @@ function openCameraForm(camId = null, presetIp = "", presetBrand = "") {
         </div>
         <div class="modal-body">
           <div class="cam-form">
+            <div class="form-row full">
+              <button type="button" class="btn ghost" id="cf-qr-start">▦ Ler QR Code da câmera</button>
+              <small>Use a câmera deste dispositivo para ler o código da etiqueta. O conteúdo será analisado antes de preencher os campos.</small>
+              <div id="cf-qr-reader" hidden style="width:100%;max-width:420px;margin-top:10px"></div>
+              <div id="cf-qr-result" class="form-note" hidden></div>
+            </div>
             <div class="form-row full">
               <label>Nome da câmera *</label>
               <input class="input" id="cf-name" placeholder="ex.: Portão da frente"
@@ -654,10 +718,152 @@ function openCameraForm(camId = null, presetIp = "", presetBrand = "") {
       </div>
     </div>`;
 
+  let qrScanner = null;
+  const stopQrScanner = async () => {
+    if (!qrScanner) return;
+    try { await qrScanner.stop(); } catch { /* scanner já parado */ }
+    try { await qrScanner.clear(); } catch { /* ignora */ }
+    qrScanner = null;
+    $("#cf-qr-reader", root).hidden = true;
+  };
+  const applyQrPayload = (raw) => {
+    const result = $("#cf-qr-result", root);
+    result.hidden = false;
+    let data = {};
+    const value = String(raw || "").trim();
+    let parsedUrl = null;
+    try {
+      const parsed = JSON.parse(value);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) data = parsed;
+    } catch { /* pode ser URL, IP, UID ou texto proprietário */ }
+    try {
+      parsedUrl = new URL(value);
+    } catch { /* não é uma URL absoluta */ }
+    const params = parsedUrl ? parsedUrl.searchParams : null;
+    const pick = (...keys) => {
+      for (const key of keys) {
+        const foundKey = Object.keys(data).find((candidate) => candidate.toLowerCase() === key.toLowerCase());
+        const found = foundKey ? data[foundKey] : undefined;
+        if (found != null && String(found).trim()) return String(found).trim();
+        if (params) {
+          const paramKey = [...params.keys()].find((candidate) => candidate.toLowerCase() === key.toLowerCase());
+          const param = paramKey ? params.get(paramKey) : "";
+          if (param != null && String(param).trim()) return String(param).trim();
+        }
+      }
+      return "";
+    };
+    const rtsp = pick("rtsp", "rtsp_url", "url", "stream", "source_url");
+    const ip = pick("ip", "host", "address", "ip_address");
+    const user = pick("username", "user", "login");
+    const pass = pick("password", "passwd", "pwd");
+    const port = pick("rtsp_port", "port");
+    const brand = pick("brand", "manufacturer", "vendor");
+    const isYooseeShare = !!parsedUrl
+      && /(^|\.)share\.yoosee\.com$/i.test(parsedUrl.hostname)
+      && /\/share\/index\.html$/i.test(parsedUrl.pathname);
+    const isYcc365Share = !!parsedUrl
+      && /(ycc365|closeli)/i.test(parsedUrl.hostname);
+    if (isYooseeShare || isYcc365Share) {
+      const inviteCode = pick("InviteCode");
+      const deviceId = pick("DeviceID", "device_id", "did");
+      const sharerName = pick("SharerName");
+      const expireRaw = pick("ExpireTime");
+      const expireDate = /^\d+$/.test(expireRaw)
+        ? new Date(Number(expireRaw) * 1000).toLocaleString()
+        : "";
+      $("#cf-brand", root).value = "yoosee";
+      result.className = "form-note warn";
+      result.textContent = (isYooseeShare ? "Convite de compartilhamento Yoosee reconhecido" : "Convite de compartilhamento YCC365 reconhecido")
+        + (deviceId ? " (dispositivo " + deviceId + ")" : "")
+        + (sharerName ? ". Compartilhado por " + sharerName : "")
+        + (expireDate ? ". Convite válido até " + expireDate : "")
+        + ". Este QR concede acesso pelo aplicativo Yoosee; não contém IP local, usuário/senha RTSP nem endereço de vídeo. Abra o convite no Yoosee com a conta autorizada. Para cadastrar no OrangeView, informe o IP local e as credenciais/protocolo da câmera. "
+        + (inviteCode ? "O código de convite foi detectado, mas não será usado como senha." : "");
+      const saveInvite = document.createElement("button");
+      saveInvite.type = "button";
+      saveInvite.className = "btn small";
+      saveInvite.textContent = "Guardar convite no OrangeView";
+      saveInvite.addEventListener("click", async () => {
+        saveInvite.disabled = true;
+        try {
+          await api.post("/api/shares", { url: value });
+          saveInvite.textContent = "Convite guardado";
+          toast("Convite importado", "Metadados salvos; conexão P2P ainda depende de SDK autorizado.", "ok");
+          await loadShareInvites();
+        } catch (error) {
+          saveInvite.disabled = false;
+          toast("Falha ao guardar convite", error.message, "err");
+        }
+      });
+      result.appendChild(document.createElement("br"));
+      result.appendChild(saveInvite);
+      return;
+    }
+    if (rtsp || /^rtsp:\/\//i.test(value)) {
+      const url = rtsp || value;
+      $("#cf-url", root).value = url;
+      try {
+        const parsed = new URL(url);
+        if (parsed.hostname) $("#cf-ip", root).value = parsed.hostname;
+        if (parsed.username) $("#cf-user", root).value = decodeURIComponent(parsed.username);
+        if (parsed.password) $("#cf-pass", root).value = decodeURIComponent(parsed.password);
+        if (parsed.port) $("#cf-rtsp", root).value = parsed.port;
+      } catch { /* mantém URL integral */ }
+      if (ip) $("#cf-ip", root).value = ip;
+      if (user) $("#cf-user", root).value = user;
+      if (pass) $("#cf-pass", root).value = pass;
+      if (port && /^\\d+$/.test(port)) $("#cf-rtsp", root).value = port;
+      result.className = "form-note ok";
+      result.textContent = "QR reconhecido: endereço RTSP preenchido. Confira usuário e senha e teste a conexão.";
+      return;
+    }
+    if (ip || /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(value)) {
+      $("#cf-ip", root).value = ip || value;
+      if (user) $("#cf-user", root).value = user;
+      if (pass) $("#cf-pass", root).value = pass;
+      if (port && /^\\d+$/.test(port)) $("#cf-rtsp", root).value = port;
+      if (/yoosee|ycc365|gwell/i.test(brand + " " + value)) $("#cf-brand", root).value = "yoosee";
+      result.className = "form-note ok";
+      result.textContent = "QR reconhecido: IP e dados disponíveis preenchidos. Agora use Detectar automaticamente.";
+      return;
+    }
+    const uid = pick("uid", "uuid", "id", "device_id", "sn", "serial", "did");
+    result.className = "form-note warn";
+    result.textContent = uid
+      ? "Este QR contém um identificador da câmera (" + uid + "), mas não um endereço RTSP/IP. O identificador foi reconhecido; será necessário localizar a câmera na rede ou informar os dados locais. QR P2P proprietário não garante conexão direta."
+      : "O QR foi lido, mas seu formato não contém IP nem URL RTSP reconhecível. Conteúdo: " + value.slice(0, 240);
+  };
+  $("#cf-qr-start", root).addEventListener("click", async () => {
+    if (!window.Html5Qrcode) {
+      toast("Leitor QR", "Não foi possível carregar o mecanismo de leitura. Verifique a internet.", "err");
+      return;
+    }
+    const reader = $("#cf-qr-reader", root);
+    reader.hidden = false;
+    try {
+      qrScanner = new Html5Qrcode("cf-qr-reader");
+      await qrScanner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 230, height: 230 } },
+        async (decoded) => {
+          await stopQrScanner();
+          applyQrPayload(decoded);
+        },
+        () => {}
+      );
+    } catch (e) {
+      await stopQrScanner();
+      const result = $("#cf-qr-result", root);
+      result.hidden = false;
+      result.className = "form-note err";
+      result.textContent = "Não foi possível abrir a câmera: " + e.message + ". Verifique a permissão e use HTTPS ou localhost.";
+    }
+  });
   const note = $("#cf-note", root);
   const setNote = (kind, html) => { note.className = `form-note ${kind}`; note.innerHTML = html; };
 
-  $(".modal-close", root).addEventListener("click", closeModal);
+  $(".modal-close", root).addEventListener("click", async () => { await stopQrScanner(); closeModal(); });
   $(".modal-backdrop", root).addEventListener("click", (ev) => {
     if (ev.target === ev.currentTarget) closeModal();
   });

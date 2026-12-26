@@ -1,26 +1,67 @@
 {
   "name": "orangeview-desktop",
   "productName": "OrangeView",
-  "version": "1.1.0",
-  "description": "Cliente desktop do OrangeView - monitoramento de câmeras Yoosee",
+  "version": "1.2.0",
+  "description": "OrangeView - monitoramento de câmeras com servidor local integrado",
   "main": "main.js",
   "author": "OrangeView",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
     "dist:win": "electron-builder --win nsis",
-    "dist:linux": "electron-builder --linux AppImage deb"
+    "dist:linux": "electron-builder --linux AppImage",
+    "pre-dist:win": "node build-icons.cjs",
+    "pre-dist:linux": "node build-icons.cjs"
   },
   "devDependencies": {
     "electron": "^33.2.0",
-    "electron-builder": "^25.1.8"
+    "electron-builder": "^25.1.8",
+    "sharp": "^0.34.3",
+    "png-to-ico": "^2.1.8"
   },
   "build": {
     "appId": "com.orangeview.desktop",
     "productName": "OrangeView",
-    "directories": { "output": "dist" },
-    "files": [ "main.js", "preload.js", "config.json" ],
-    "win": { "target": [ "nsis" ] },
-    "linux": { "target": [ "AppImage", "deb" ], "category": "Video" }
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "assets/orangeview.png"
+    ],
+    "extraResources": [
+      {
+        "from": "../server/dist/orangeview-server",
+        "to": "backend",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "OrangeView-Setup-${version}.${ext}",
+      "icon": "assets/orangeview.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "OrangeView",
+      "deleteAppDataOnUninstall": false
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Video",
+      "artifactName": "OrangeView-${version}.${ext}",
+      "icon": "assets/orangeview.png"
+    }
   }
 }

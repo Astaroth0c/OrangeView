@@ -16,6 +16,7 @@ implementação local RTSP/ONVIF cobre as mesmas câmeras sem depender da nuvem.
 from __future__ import annotations
 
 from . import avsource, ptz
+from urllib.parse import quote
 
 # Caminhos RTSP mais comuns em firmwares Yoosee/YCC365 e ONVIF genérico
 RTSP_PATHS = ["live1.264", "live2.264", "stream1", "11", "1", "h264stream",
@@ -83,9 +84,9 @@ def probe_camera(ip: str, username: str = "admin", password: str = "",
         try:
             info = avsource.ffprobe_url(url, timeout=10)
         except Exception as exc:
-            attempts.append({"url": url, "ok": False, "error": str(exc)[:140]})
+            attempts.append({"url": _safe_url(url), "ok": False, "error": str(exc)[:140]})
             continue
-        attempts.append({"url": url, "ok": True, "error": ""})
+        attempts.append({"url": _safe_url(url), "ok": True, "error": ""})
         onvif_port = _detect_onvif_port(ip, username, password)
         return {
             "ok": True,
@@ -124,3 +125,13 @@ def _detect_onvif_port(ip: str, username: str, password: str) -> int | None:
         if ptz.onvif_ping(ip, port, username, password):
             return port
     return None
+
+
+def _safe_url(url: str) -> str:
+    """Remove credenciais antes de devolver tentativas à interface."""
+    from urllib.parse import urlsplit, urlunsplit
+    parts = urlsplit(url)
+    if "@" not in parts.netloc:
+        return url
+    host = parts.netloc.rsplit("@", 1)[-1]
+    return urlunsplit((parts.scheme, "***:***@" + host, parts.path, parts.query, parts.fragment))

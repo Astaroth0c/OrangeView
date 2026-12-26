@@ -57,6 +57,7 @@ class DiscoveredDevice(BaseModel):
     ip: str
     xaddr: str
     brand_guess: str = ""
+    ports: list[int] = []
 
 
 class DiscoverResult(BaseModel):
@@ -96,3 +97,7 @@ class ConfigImportRequest(BaseModel):
     cameras: list[dict] = []
     settings: dict = {}
     replace: bool = False
+
+
+class ShareInviteIn(BaseModel):
+    url: str = Field(min_length=12, max_length=4096)

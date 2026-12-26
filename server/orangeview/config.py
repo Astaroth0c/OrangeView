@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -16,9 +17,6 @@ class Config:
     demo: bool = False
     token: str | None = None
 
-    # ------------------------------------------------------------------ #
-    # Diretórios de mídia
-    # ------------------------------------------------------------------ #
     @property
     def db_path(self) -> Path:
         return self.data_dir / "orangeview.db"
@@ -41,7 +39,9 @@ class Config:
 
     @property
     def web_dir(self) -> Path:
-        """Pasta do front end (servida pelo próprio FastAPI)."""
+        """Localiza os arquivos web tanto no código-fonte quanto no executável PyInstaller."""
+        if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+            return Path(sys._MEIPASS) / "web"
         return Path(__file__).resolve().parent.parent / "web"
 
     def cam_hls_dir(self, cam_id: int) -> Path:
@@ -57,9 +57,9 @@ class Config:
         return self.recordings_dir / str(cam_id)
 
     def ensure_dirs(self) -> None:
-        for d in (self.data_dir, self.hls_dir, self.frames_dir,
-                  self.events_dir, self.recordings_dir):
-            d.mkdir(parents=True, exist_ok=True)
+        for directory in (self.data_dir, self.hls_dir, self.frames_dir,
+                          self.events_dir, self.recordings_dir):
+            directory.mkdir(parents=True, exist_ok=True)
 
     @classmethod
     def from_args(cls, args) -> "Config":
