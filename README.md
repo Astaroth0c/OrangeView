@@ -100,7 +100,8 @@ Para usar com suas câmeras de verdade: **Câmeras → Adicionar câmera** → i
 o IP e clique em **Detectar automaticamente**.
 
 > Guia detalhado de instalação: [docs/INSTALACAO.md](docs/INSTALACAO.md)
-> Conectando câmeras Yoosee: [docs/CAMERAS-YOOSEE.md](docs/CAMERAS-YOOSEE.md)
+ > Conectando câmeras Yoosee: [docs/CAMERAS-YOOSEE.md](docs/CAMERAS-YOOSEE.md)
+> Compatibilidade e compartilhamento: [docs/COMPATIBILIDADE-CAMERAS.md](docs/COMPATIBILIDADE-CAMERAS.md)
 > Compilando o APK Android: [docs/ANDROID.md](docs/ANDROID.md)
 > Arquitetura técnica: [docs/ARQUITETURA.md](docs/ARQUITETURA.md)
 
