@@ -12,10 +12,14 @@
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <symbol id="i-logo" viewBox="0 0 24 24">
-      <circle cx="12" cy="12" r="11" fill="#ff7a1a"/>
-      <rect x="4" y="8" width="10" height="8" rx="2" fill="#fff"/>
-      <path d="M14 11l6-3v8l-6-3z" fill="#fff"/>
+    <symbol id="i-logo" viewBox="0 0 64 64">
+      <path d="M32 2 58 17v30L32 62 6 47V17z" fill="#ff7a1a" stroke="#ffb34d" stroke-width="2"/>
+      <path d="M32 8 52 20v24L32 56 12 44V20z" fill="#11151e" stroke="#252c39" stroke-width="2"/>
+      <path d="M10 32Q32 8 54 32 32 56 10 32Z" fill="#e8edf5" stroke="#8d99ab" stroke-width="2"/>
+      <circle cx="32" cy="32" r="15" fill="#111827" stroke="#ff7a1a" stroke-width="3"/>
+      <circle cx="32" cy="32" r="10" fill="#075c9b" stroke="#48c9ff" stroke-width="2"/>
+      <circle cx="32" cy="32" r="5" fill="#090d18" stroke="#e6f6ff" stroke-width="1.5"/>
+      <circle cx="28" cy="27" r="2.4" fill="#fff"/>
     </symbol>
     <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
@@ -185,12 +189,12 @@
 
     <section id="page-cameras" class="page" hidden>
       <div class="toolbar">
-        <button id="btn-discover" class="btn ghost">
+        <button id="btn-share-cam" class="btn ghost">↗ Adicionar por compartilhamento</button>\n        <button id="btn-discover" class="btn ghost">
           <svg><use href="#i-search"/></svg> Descobrir na rede
         </button>
         <span id="discover-result" class="toolbar-info"></span>
       </div>
-      <div id="cam-list" class="cam-list"></div>
+      <div id="cam-list" class="cam-list"></div>\n      <div class="panel" style="margin-top:18px"><h2>Convites de compartilhamento importados</h2><p class="panel-hint">Convites Yoosee/YCC365 reconhecidos e guardados. O OrangeView não salva o código secreto do convite.</p><div id="share-list" class="device-chips"></div></div>
     </section>
 
     <section id="page-recordings" class="page" hidden>
