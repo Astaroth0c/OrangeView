@@ -567,11 +567,27 @@ function openShareForm() {
     const btn=$("#share-save",root), out=$("#share-inspect-result",root);
     btn.disabled=true;btn.textContent="Procurando câmera na rede…";
     try{
-      const result=await api.post("/api/shares/auto-add",{
+      const payload={
         url:$("#share-url",root).value.trim(),
         username:$("#share-username",root)?.value.trim()||"admin",
         password:$("#share-password",root)?.value||""
-      });
+      };
+      let result=await api.post("/api/shares/auto-add",payload);
+      if(result.needs_selection){
+        const ips=(result.candidates||[]).map(d=>d.ip);
+        const selected=window.prompt(
+          "Mais de uma câmera respondeu. Digite o IP da câmera compartilhada:\\n"+ips.join("\\n"),
+          ips[0]||""
+        );
+        if(!selected){
+          out.className="form-note warn";
+          out.textContent="Seleção cancelada. Nenhuma câmera foi cadastrada.";
+          btn.textContent="Selecionar câmera";
+          btn.disabled=false;
+          return;
+        }
+        result=await api.post("/api/shares/auto-add",{...payload,selected_ip:selected.trim()});
+      }
       if(result.ok){
         toast("Câmera adicionada!",result.message,"ok",6000);
         close();
