@@ -27,9 +27,9 @@ ONVIF_PORTS = [8899, 8000, 80, 7575]
 P2P_NOTE = (
     "Acesso pela nuvem P2P oficial do app Yoosee: protocolo proprietário da "
     "Gwell, não documentado publicamente, exige credenciais de desenvolvedor "
-    "(AppID/secret). O OrangeView usa o acesso local RTSP/ONVIF, disponível "
-    "nas mesmas câmeras - habilite 'ONVIF' no app Yoosee (Configurações de "
-    "rede) e use a detecção automática."
+    "(AppID/secret). O OrangeView tenta o acesso local RTSP/ONVIF quando "
+    "o firmware oferece esses protocolos; habilite 'ONVIF' nas configurações "
+    "de rede, se essa opção existir, e use a detecção automática."
 )
 
 
@@ -37,7 +37,10 @@ def candidate_urls(ip: str, username: str, password: str):
     """Gera as URLs RTSP candidatas, da mais provável para a menos provável."""
     cred = ""
     if username or password:
-        cred = f"{username}:{password}@"
+        # RTSP user-info must be percent-encoded; raw @, :, / and # break URLs.
+        safe_user = quote(username or "", safe="")
+        safe_password = quote(password or "", safe="")
+        cred = f"{safe_user}:{safe_password}@"
     for port in RTSP_PORTS:
         for path in RTSP_PATHS:
             yield f"rtsp://{cred}{ip}:{port}/{path}", port

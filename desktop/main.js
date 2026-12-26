@@ -1,7 +1,7 @@
 /* OrangeView - aplicativo desktop autocontido. */
 "use strict";
 
-const { app, BrowserWindow, Menu, shell, dialog } = require("electron");
+const { app, BrowserWindow, Menu, shell, dialog, ipcMain } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const fs = require("fs");
 const path = require("path");
@@ -126,34 +126,40 @@ function stopBackend() {
   }
 }
 
+function sendUpdateStatus(status, details = {}) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("orangeview:update-status", { status, ...details });
+  }
+}
+
+async function checkForUpdatesManually() {
+  if (!app.isPackaged) return { ok: false, message: "A verificação funciona na versão instalada." };
+  try {
+    await autoUpdater.checkForUpdates();
+    return { ok: true };
+  } catch (error) {
+    sendUpdateStatus("error", { message: error.message });
+    return { ok: false, message: error.message };
+  }
+}
+
 function configureAutoUpdates() {
   if (!app.isPackaged) return;
-
   autoUpdater.logger = console;
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.allowDowngrade = false;
-
-  autoUpdater.on("checking-for-update", () => console.log("OrangeView: verificando atualizações."));
-  autoUpdater.on("update-available", info => console.log("OrangeView: atualização encontrada:", info.version));
-  autoUpdater.on("update-not-available", () => console.log("OrangeView: aplicativo atualizado."));
-  autoUpdater.on("download-progress", progress => {
-    console.log("OrangeView: download da atualização", Math.round(progress.percent) + "%");
+  autoUpdater.on("checking-for-update", () => sendUpdateStatus("checking"));
+  autoUpdater.on("update-available", info => sendUpdateStatus("available", { version: info.version }));
+  autoUpdater.on("update-not-available", info => sendUpdateStatus("not-available", { version: info?.version || app.getVersion() }));
+  autoUpdater.on("download-progress", progress => sendUpdateStatus("downloading", { percent: Math.round(progress.percent) }));
+  autoUpdater.on("update-downloaded", info => sendUpdateStatus("downloaded", { version: info.version }));
+  autoUpdater.on("error", error => {
+    console.error("OrangeView: falha na atualização automática:", error);
+    sendUpdateStatus("error", { message: error.message });
   });
-  autoUpdater.on("update-downloaded", info => {
-    console.log("OrangeView: atualização", info.version, "baixada; será instalada ao fechar o aplicativo.");
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send("orangeview:update-downloaded", { version: info.version });
-    }
-  });
-  autoUpdater.on("error", error => console.error("OrangeView: falha na atualização automática:", error));
-
-  const check = () => autoUpdater.checkForUpdates().catch(error => {
-    console.error("OrangeView: não foi possível verificar atualizações:", error);
-  });
-
-  setTimeout(check, 12000);
-  setInterval(check, 4 * 60 * 60 * 1000);
+  setTimeout(() => checkForUpdatesManually(), 12000);
+  setInterval(() => checkForUpdatesManually(), 4 * 60 * 60 * 1000);
 }
 
 function createWindow(url) {
@@ -194,15 +200,7 @@ function buildMenu() {
       { role: "toggleDevTools", label: "Ferramentas do desenvolvedor" },
     ]},
     { label: "Ajuda", submenu: [
-      { label: "Verificar atualizações", click: () => {
-        if (!app.isPackaged) {
-          dialog.showMessageBox({ type: "info", message: "A verificação de atualizações funciona na versão instalada." });
-          return;
-        }
-        autoUpdater.checkForUpdates().catch(error => {
-          dialog.showErrorBox("OrangeView", "Não foi possível verificar atualizações.\n" + error.message);
-        });
-      }},
+      { label: "Verificar atualizações", click: () => { checkForUpdatesManually(); } },
       { label: "Sobre o OrangeView", click: () => dialog.showMessageBox({
         type: "info", title: "Sobre o OrangeView", message: "OrangeView v" + app.getVersion(),
         detail: "Aplicativo desktop com servidor local integrado.\nOs dados ficam salvos no perfil do usuário.",
@@ -210,6 +208,12 @@ function buildMenu() {
     ]},
   ]));
 }
+
+ipcMain.handle("orangeview:check-updates", () => checkForUpdatesManually());
+ipcMain.handle("orangeview:install-update", () => {
+  if (app.isPackaged) autoUpdater.quitAndInstall(false, true);
+  return { ok: app.isPackaged };
+});
 
 app.whenReady().then(async () => {
   buildMenu();
