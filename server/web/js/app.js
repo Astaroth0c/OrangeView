@@ -595,8 +595,8 @@ $("#btn-discover").addEventListener("click", async (ev) => {
     for (const d of res.devices) {
       const chip = document.createElement("button");
       chip.className = "device-chip";
-      chip.innerHTML = `<svg><use href="#i-cam"/></svg> ${esc(d.ip)}
-        ${d.brand_guess === "yoosee" ? '<span class="chip orange">Yoosee</span>' : ""}`;
+      chip.innerHTML = `<svg><use href="#i-cam"/></svg> ${esc(d.ip)}${d.ports?.length ? " · portas " + esc(d.ports.join(", ")) : ""}
+        ${d.brand_guess === "yoosee" ? '<span class="chip orange">Yoosee / YCC365 provável</span>' : ""}`;
       chip.addEventListener("click", () => openCameraForm(null, d.ip, d.brand_guess));
       chips.appendChild(chip);
     }
@@ -780,6 +780,24 @@ function openCameraForm(camId = null, presetIp = "", presetBrand = "") {
         + (expireDate ? ". Convite válido até " + expireDate : "")
         + ". Este QR concede acesso pelo aplicativo Yoosee; não contém IP local, usuário/senha RTSP nem endereço de vídeo. Abra o convite no Yoosee com a conta autorizada. Para cadastrar no OrangeView, informe o IP local e as credenciais/protocolo da câmera. "
         + (inviteCode ? "O código de convite foi detectado, mas não será usado como senha." : "");
+      const saveInvite = document.createElement("button");
+      saveInvite.type = "button";
+      saveInvite.className = "btn small";
+      saveInvite.textContent = "Guardar convite no OrangeView";
+      saveInvite.addEventListener("click", async () => {
+        saveInvite.disabled = true;
+        try {
+          await api.post("/api/shares", { url: value });
+          saveInvite.textContent = "Convite guardado";
+          toast("Convite importado", "Metadados salvos; conexão P2P ainda depende de SDK autorizado.", "ok");
+          await loadShareInvites();
+        } catch (error) {
+          saveInvite.disabled = false;
+          toast("Falha ao guardar convite", error.message, "err");
+        }
+      });
+      result.appendChild(document.createElement("br"));
+      result.appendChild(saveInvite);
       return;
     }
     if (rtsp || /^rtsp:\/\//i.test(value)) {
