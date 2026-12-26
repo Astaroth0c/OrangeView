@@ -702,14 +702,14 @@ function openCameraForm(camId = null, presetIp = "", presetBrand = "") {
     const port = pick("rtsp_port", "port");
     const brand = pick("brand", "manufacturer", "vendor");
     const isYooseeShare = !!parsedUrl
-      && /(^|\\.)share\\.yoosee\\.com$/i.test(parsedUrl.hostname)
-      && /\\/share\\/index\\.html$/i.test(parsedUrl.pathname);
+      && /(^|\.)share\.yoosee\.com$/i.test(parsedUrl.hostname)
+      && /\/share\/index\.html$/i.test(parsedUrl.pathname);
     if (isYooseeShare) {
       const inviteCode = pick("InviteCode");
       const deviceId = pick("DeviceID", "device_id", "did");
       const sharerName = pick("SharerName");
       const expireRaw = pick("ExpireTime");
-      const expireDate = /^\\d+$/.test(expireRaw)
+      const expireDate = /^\d+$/.test(expireRaw)
         ? new Date(Number(expireRaw) * 1000).toLocaleString()
         : "";
       $("#cf-brand", root).value = "yoosee";
