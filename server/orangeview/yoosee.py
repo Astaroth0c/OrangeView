@@ -15,7 +15,8 @@ implementação local RTSP/ONVIF cobre as mesmas câmeras sem depender da nuvem.
 """
 from __future__ import annotations
 
-from . import avsource, ptz\nfrom urllib.parse import quote
+from . import avsource, ptz
+from urllib.parse import quote
 
 # Caminhos RTSP mais comuns em firmwares Yoosee/YCC365 e ONVIF genérico
 RTSP_PATHS = ["live1.264", "live2.264", "stream1", "11", "1", "h264stream",
