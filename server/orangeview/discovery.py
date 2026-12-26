@@ -111,7 +111,7 @@ def network_discover(timeout: float = 3.0) -> list[dict]:
         return ip, opened
     with concurrent.futures.ThreadPoolExecutor(max_workers=64) as pool:
         futures = [pool.submit(check, str(ip)) for ip in network.hosts() if str(ip) != local_ip]
-        for future in concurrent.futures.as_completed(futures, timeout=timeout + 2):
+        for future in concurrent.futures.as_completed(futures):
             try:
                 ip, opened = future.result()
             except Exception:
