@@ -75,6 +75,7 @@ jobs:
             --collect-all cv2 --collect-all numpy \
             --collect-all uvicorn --collect-all fastapi \
             --collect-all starlette --collect-all requests \
+            --collect-submodules orangeview \
             --add-data "server/web${{ matrix.data_separator }}web" \
             server/run.py
 
