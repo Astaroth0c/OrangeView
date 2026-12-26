@@ -164,7 +164,7 @@ function buildMenu() {
     ]},
     { label: "Ajuda", submenu: [
       { label: "Sobre o OrangeView", click: () => dialog.showMessageBox({
-        type: "info", title: "Sobre o OrangeView", message: "OrangeView v1.1.0",
+        type: "info", title: "Sobre o OrangeView", message: "OrangeView v1.2.0",
         detail: "Aplicativo desktop com servidor local integrado.\nOs dados ficam salvos no perfil do usuário.",
       })},
     ]},
