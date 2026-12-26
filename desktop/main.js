@@ -133,7 +133,7 @@ function createWindow(url) {
     minWidth: 1020,
     minHeight: 640,
     backgroundColor: "#0b0d12",
-    title: "OrangeView",
+    title: "OrangeView",\n    icon: path.join(__dirname, "assets", "orangeview.png"),
     autoHideMenuBar: false,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
