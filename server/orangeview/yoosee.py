@@ -37,7 +37,10 @@ def candidate_urls(ip: str, username: str, password: str):
     """Gera as URLs RTSP candidatas, da mais provável para a menos provável."""
     cred = ""
     if username or password:
-        cred = f"{username}:{password}@"
+        # RTSP user-info must be percent-encoded; raw @, :, / and # break URLs.
+        safe_user = quote(username or "", safe="")
+        safe_password = quote(password or "", safe="")
+        cred = f"{safe_user}:{safe_password}@"
     for port in RTSP_PORTS:
         for path in RTSP_PATHS:
             yield f"rtsp://{cred}{ip}:{port}/{path}", port
