@@ -673,14 +673,25 @@ function openCameraForm(camId = null, presetIp = "", presetBrand = "") {
     result.hidden = false;
     let data = {};
     const value = String(raw || "").trim();
+    let parsedUrl = null;
     try {
       const parsed = JSON.parse(value);
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) data = parsed;
     } catch { /* pode ser URL, IP, UID ou texto proprietário */ }
+    try {
+      parsedUrl = new URL(value);
+    } catch { /* não é uma URL absoluta */ }
+    const params = parsedUrl ? parsedUrl.searchParams : null;
     const pick = (...keys) => {
       for (const key of keys) {
-        const found = data[key] ?? data[key.toLowerCase()];
+        const foundKey = Object.keys(data).find((candidate) => candidate.toLowerCase() === key.toLowerCase());
+        const found = foundKey ? data[foundKey] : undefined;
         if (found != null && String(found).trim()) return String(found).trim();
+        if (params) {
+          const paramKey = [...params.keys()].find((candidate) => candidate.toLowerCase() === key.toLowerCase());
+          const param = paramKey ? params.get(paramKey) : "";
+          if (param != null && String(param).trim()) return String(param).trim();
+        }
       }
       return "";
     };
@@ -690,6 +701,27 @@ function openCameraForm(camId = null, presetIp = "", presetBrand = "") {
     const pass = pick("password", "passwd", "pwd");
     const port = pick("rtsp_port", "port");
     const brand = pick("brand", "manufacturer", "vendor");
+    const isYooseeShare = !!parsedUrl
+      && /(^|\\.)share\\.yoosee\\.com$/i.test(parsedUrl.hostname)
+      && /\\/share\\/index\\.html$/i.test(parsedUrl.pathname);
+    if (isYooseeShare) {
+      const inviteCode = pick("InviteCode");
+      const deviceId = pick("DeviceID", "device_id", "did");
+      const sharerName = pick("SharerName");
+      const expireRaw = pick("ExpireTime");
+      const expireDate = /^\\d+$/.test(expireRaw)
+        ? new Date(Number(expireRaw) * 1000).toLocaleString()
+        : "";
+      $("#cf-brand", root).value = "yoosee";
+      result.className = "form-note warn";
+      result.textContent = "Convite de compartilhamento Yoosee reconhecido"
+        + (deviceId ? " (dispositivo " + deviceId + ")" : "")
+        + (sharerName ? ". Compartilhado por " + sharerName : "")
+        + (expireDate ? ". Convite válido até " + expireDate : "")
+        + ". Este QR concede acesso pelo aplicativo Yoosee; não contém IP local, usuário/senha RTSP nem endereço de vídeo. Abra o convite no Yoosee com a conta autorizada. Para cadastrar no OrangeView, informe o IP local e as credenciais/protocolo da câmera. "
+        + (inviteCode ? "O código de convite foi detectado, mas não será usado como senha." : "");
+      return;
+    }
     if (rtsp || /^rtsp:\/\//i.test(value)) {
       const url = rtsp || value;
       $("#cf-url", root).value = url;
