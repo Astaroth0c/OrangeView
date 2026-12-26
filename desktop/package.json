@@ -1,7 +1,7 @@
 {
   "name": "orangeview-desktop",
   "productName": "OrangeView",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "OrangeView - monitoramento de câmeras com servidor local integrado",
   "main": "main.js",
   "author": "OrangeView",
