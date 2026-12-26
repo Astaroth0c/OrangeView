@@ -576,7 +576,7 @@ function openShareForm() {
       if(result.needs_selection){
         const ips=(result.candidates||[]).map(d=>d.ip);
         const selected=window.prompt(
-          "Mais de uma câmera respondeu. Digite o IP da câmera compartilhada:\\n"+ips.join("\\n"),
+          "Mais de uma câmera respondeu. Digite o IP da câmera compartilhada:\n"+ips.join("\n"),
           ips[0]||""
         );
         if(!selected){
