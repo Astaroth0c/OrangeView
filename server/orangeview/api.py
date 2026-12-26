@@ -11,10 +11,10 @@ import time
 from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import __version__, discovery, ptz, yoosee
+from . import __version__, discovery, ptz, sharing, yoosee
 from .models import (CameraIn, ConfigImportRequest, DemoSeedRequest,
                      DiscoverResult, PTZPresetRequest, PTZRequest, ProbeRequest,
-                     SettingsIn)
+                     SettingsIn, ShareInviteIn)
 
 router = APIRouter()
 
@@ -260,6 +260,36 @@ def do_ptz_preset(request: Request, cam_id: int, req: PTZPresetRequest):
 @router.post("/api/probe")
 def probe_camera(request: Request, req: ProbeRequest):
     return yoosee.probe_camera(req.ip, req.username, req.password, req.brand)
+
+@router.post("/api/shares/inspect")
+def inspect_camera_share(req: ShareInviteIn):
+    result = sharing.inspect_invite(req.url)
+    if not result.get("recognized"):
+        raise HTTPException(422, result.get("message", "convite não reconhecido"))
+    return {k: v for k, v in result.items() if k != "invite_hash"}
+
+
+@router.get("/api/shares")
+def list_camera_shares(request: Request):
+    return request.app.state.db.list_shares()
+
+
+@router.post("/api/shares")
+def save_camera_share(request: Request, req: ShareInviteIn):
+    result = sharing.inspect_invite(req.url)
+    if not result.get("recognized"):
+        raise HTTPException(422, result.get("message", "convite não reconhecido"))
+    share_id = request.app.state.db.insert_share(result)
+    return next((s for s in request.app.state.db.list_shares() if s["id"] == share_id), {"id": share_id})
+
+
+@router.delete("/api/shares/{share_id}")
+def delete_camera_share(request: Request, share_id: int):
+    db = request.app.state.db
+    if not any(s["id"] == share_id for s in db.list_shares()):
+        raise HTTPException(404, "convite não encontrado")
+    db.delete_share(share_id)
+    return {"ok": True, "deleted": share_id}
 
 
 @router.post("/api/discover")
