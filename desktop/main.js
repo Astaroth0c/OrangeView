@@ -62,15 +62,13 @@ async function waitForBackend(url, timeoutMs = 45000) {
     await new Promise(resolve => setTimeout(resolve, 400));
   }
   throw new Error("O serviço não respondeu dentro do prazo." +
-    (lastError ? "
-Detalhe: " + lastError.message : ""));
+    (lastError ? "\nDetalhe: " + lastError.message : ""));
 }
 
 async function startBackend() {
   const executable = backendExecutable();
   if (!fs.existsSync(executable)) {
-    throw new Error("Os componentes do servidor não foram encontrados na instalação:
-" + executable);
+    throw new Error("Os componentes do servidor não foram encontrados na instalação:\n" + executable);
   }
 
   backendPort = await getFreePort();
@@ -129,42 +127,39 @@ function stopBackend() {
 }
 
 function sendUpdateStatus(status, details = {}) {
-  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("orangeview:update-status", { status, ...details });
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("orangeview:update-status", { status, ...details });
+  }
 }
 
 async function checkForUpdatesManually() {
   if (!app.isPackaged) return { ok: false, message: "A verificação funciona na versão instalada." };
-  try { await autoUpdater.checkForUpdates(); return { ok: true }; }
-  catch (error) { sendUpdateStatus("error", { message: error.message }); return { ok: false, message: error.message }; }
+  try {
+    await autoUpdater.checkForUpdates();
+    return { ok: true };
+  } catch (error) {
+    sendUpdateStatus("error", { message: error.message });
+    return { ok: false, message: error.message };
+  }
 }
 
 function configureAutoUpdates() {
   if (!app.isPackaged) return;
-
   autoUpdater.logger = console;
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.allowDowngrade = false;
-
-  autoUpdater.on("checking-for-update", () => { console.log("OrangeView: verificando atualizações."); sendUpdateStatus("checking"); });
-  autoUpdater.on("update-available", info => { console.log("OrangeView: atualização encontrada:", info.version); sendUpdateStatus("available", { version: info.version }); });
-  autoUpdater.on("update-not-available", info => { console.log("OrangeView: aplicativo atualizado."); sendUpdateStatus("not-available", { version: info?.version || app.getVersion() }); });
-  autoUpdater.on("download-progress", progress => {
-    console.log("OrangeView: download da atualização", Math.round(progress.percent) + "%");
-    sendUpdateStatus("downloading", { percent: Math.round(progress.percent) });
+  autoUpdater.on("checking-for-update", () => sendUpdateStatus("checking"));
+  autoUpdater.on("update-available", info => sendUpdateStatus("available", { version: info.version }));
+  autoUpdater.on("update-not-available", info => sendUpdateStatus("not-available", { version: info?.version || app.getVersion() }));
+  autoUpdater.on("download-progress", progress => sendUpdateStatus("downloading", { percent: Math.round(progress.percent) }));
+  autoUpdater.on("update-downloaded", info => sendUpdateStatus("downloaded", { version: info.version }));
+  autoUpdater.on("error", error => {
+    console.error("OrangeView: falha na atualização automática:", error);
+    sendUpdateStatus("error", { message: error.message });
   });
-  autoUpdater.on("update-downloaded", info => {
-    console.log("OrangeView: atualização", info.version, "baixada; será instalada ao fechar o aplicativo.");
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      sendUpdateStatus("downloaded", { version: info.version });
-    }
-  });
-  autoUpdater.on("error", error => { console.error("OrangeView: falha na atualização automática:", error); sendUpdateStatus("error", { message: error.message }); });
-
-  const check = () => checkForUpdatesManually();
-
-  setTimeout(check, 12000);
-  setInterval(check, 4 * 60 * 60 * 1000);
+  setTimeout(() => checkForUpdatesManually(), 12000);
+  setInterval(() => checkForUpdatesManually(), 4 * 60 * 60 * 1000);
 }
 
 function createWindow(url) {
@@ -205,20 +200,10 @@ function buildMenu() {
       { role: "toggleDevTools", label: "Ferramentas do desenvolvedor" },
     ]},
     { label: "Ajuda", submenu: [
-      { label: "Verificar atualizações", click: () => {
-        if (!app.isPackaged) {
-          dialog.showMessageBox({ type: "info", message: "A verificação de atualizações funciona na versão instalada." });
-          return;
-        }
-        autoUpdater.checkForUpdates().catch(error => {
-          dialog.showErrorBox("OrangeView", "Não foi possível verificar atualizações.
-" + error.message);
-        });
-      }},
+      { label: "Verificar atualizações", click: () => { checkForUpdatesManually(); } },
       { label: "Sobre o OrangeView", click: () => dialog.showMessageBox({
         type: "info", title: "Sobre o OrangeView", message: "OrangeView v" + app.getVersion(),
-        detail: "Aplicativo desktop com servidor local integrado.
-Os dados ficam salvos no perfil do usuário.",
+        detail: "Aplicativo desktop com servidor local integrado.\nOs dados ficam salvos no perfil do usuário.",
       })},
     ]},
   ]));
@@ -238,10 +223,7 @@ app.whenReady().then(async () => {
     createWindow(url);
   } catch (error) {
     dialog.showErrorBox("Não foi possível iniciar o OrangeView", error.message +
-      "
-
-Consulte o log em:
-" + path.join(app.getPath("userData"), "orangeview-server.log"));
+      "\n\nConsulte o log em:\n" + path.join(app.getPath("userData"), "orangeview-server.log"));
     app.quit();
   }
   app.on("activate", () => {
