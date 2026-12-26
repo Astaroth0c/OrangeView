@@ -1,7 +1,7 @@
 /* OrangeView - aplicativo desktop autocontido. */
 "use strict";
 
-const { app, BrowserWindow, Menu, shell, dialog } = require("electron");
+const { app, BrowserWindow, Menu, shell, dialog, ipcMain } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const fs = require("fs");
 const path = require("path");
@@ -126,7 +126,7 @@ function stopBackend() {
   }
 }
 
-function configureAutoUpdates() {
+function sendUpdateStatus(status, details = {}) {\n  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("orangeview:update-status", { status, ...details });\n}\n\nasync function checkForUpdatesManually() {\n  if (!app.isPackaged) return { ok: false, message: "A verificação funciona na versão instalada." };\n  try { await autoUpdater.checkForUpdates(); return { ok: true }; }\n  catch (error) { sendUpdateStatus("error", { message: error.message }); return { ok: false, message: error.message }; }\n}\n\nfunction configureAutoUpdates() {
   if (!app.isPackaged) return;
 
   autoUpdater.logger = console;
@@ -134,19 +134,19 @@ function configureAutoUpdates() {
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.allowDowngrade = false;
 
-  autoUpdater.on("checking-for-update", () => console.log("OrangeView: verificando atualizações."));
-  autoUpdater.on("update-available", info => console.log("OrangeView: atualização encontrada:", info.version));
-  autoUpdater.on("update-not-available", () => console.log("OrangeView: aplicativo atualizado."));
+  autoUpdater.on("checking-for-update", () => { console.log("OrangeView: verificando atualizações."); sendUpdateStatus("checking"); });
+  autoUpdater.on("update-available", info => { console.log("OrangeView: atualização encontrada:", info.version); sendUpdateStatus("available", { version: info.version }); });
+  autoUpdater.on("update-not-available", info => { console.log("OrangeView: aplicativo atualizado."); sendUpdateStatus("not-available", { version: info?.version || app.getVersion() }); });
   autoUpdater.on("download-progress", progress => {
-    console.log("OrangeView: download da atualização", Math.round(progress.percent) + "%");
+    console.log("OrangeView: download da atualização", Math.round(progress.percent) + "%");\n    sendUpdateStatus("downloading", { percent: Math.round(progress.percent) });
   });
   autoUpdater.on("update-downloaded", info => {
     console.log("OrangeView: atualização", info.version, "baixada; será instalada ao fechar o aplicativo.");
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send("orangeview:update-downloaded", { version: info.version });
+      sendUpdateStatus("downloaded", { version: info.version });
     }
   });
-  autoUpdater.on("error", error => console.error("OrangeView: falha na atualização automática:", error));
+  autoUpdater.on("error", error => { console.error("OrangeView: falha na atualização automática:", error); sendUpdateStatus("error", { message: error.message }); });
 
   const check = () => autoUpdater.checkForUpdates().catch(error => {
     console.error("OrangeView: não foi possível verificar atualizações:", error);
@@ -211,7 +211,7 @@ function buildMenu() {
   ]));
 }
 
-app.whenReady().then(async () => {
+ipcMain.handle("orangeview:check-updates", () => checkForUpdatesManually());\nipcMain.handle("orangeview:install-update", () => {\n  if (app.isPackaged) autoUpdater.quitAndInstall(false, true);\n  return { ok: app.isPackaged };\n});\n\napp.whenReady().then(async () => {
   buildMenu();
   configureAutoUpdates();
   try {
