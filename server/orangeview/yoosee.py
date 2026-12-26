@@ -27,9 +27,9 @@ ONVIF_PORTS = [8899, 8000, 80, 7575]
 P2P_NOTE = (
     "Acesso pela nuvem P2P oficial do app Yoosee: protocolo proprietário da "
     "Gwell, não documentado publicamente, exige credenciais de desenvolvedor "
-    "(AppID/secret). O OrangeView usa o acesso local RTSP/ONVIF, disponível "
-    "nas mesmas câmeras - habilite 'ONVIF' no app Yoosee (Configurações de "
-    "rede) e use a detecção automática."
+    "(AppID/secret). O OrangeView tenta o acesso local RTSP/ONVIF quando "
+    "o firmware oferece esses protocolos; habilite 'ONVIF' nas configurações "
+    "de rede, se essa opção existir, e use a detecção automática."
 )
 
 
