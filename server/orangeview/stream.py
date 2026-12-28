@@ -56,6 +56,12 @@ class StreamWorker:
         while not self.stop_flag.is_set():
             self._set_status("starting")
             try:
+                frame_path = self.cfg.cam_frames_dir(self.cam["id"]) / "latest.jpg"
+                # Remove o quadro anterior antes de iniciar o FFmpeg.
+                try:
+                    frame_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
                 args = avsource.build_stream_args(self.cam, self.cfg)
                 self.proc = subprocess.Popen(
                     args, stdout=subprocess.DEVNULL,
@@ -72,13 +78,8 @@ class StreamWorker:
             watcher.start()
 
             started = time.time()
-            frame_path = self.cfg.cam_frames_dir(self.cam["id"]) / "latest.jpg"
-            # Impede que uma imagem antiga seja confundida com vídeo ao vivo.
-            try:
-                frame_path.unlink(missing_ok=True)
-            except OSError:
-                pass
             first_frame_deadline = started + 15.0
+            first_frame_timeout = False
             while (self.proc.poll() is None
                    and not self.stop_flag.is_set()):
                 if self.status != "online":
@@ -91,6 +92,7 @@ class StreamWorker:
                     if fresh_frame:
                         self._set_status("online", "recebendo vídeo")
                     elif time.time() >= first_frame_deadline:
+                        first_frame_timeout = True
                         self._set_status(
                             "error",
                             "FFmpeg iniciou, mas não recebeu quadros de vídeo em 15 segundos",
@@ -115,7 +117,8 @@ class StreamWorker:
                 except subprocess.TimeoutExpired:
                     self.proc.kill()
             rc = self.proc.wait()
-            self._set_status("error", f"ffmpeg saiu (código {rc}) {self.message}")
+            if not first_frame_timeout:
+                self._set_status("error", f"ffmpeg saiu (código {rc}) {self.message}")
             backoff = min(backoff * 1.6, 15.0)
             # espera entre tentativas, reagindo a stop imediato
             waited = 0.0
