@@ -18,7 +18,7 @@ from __future__ import annotations
 from . import avsource, ptz
 
 # Caminhos RTSP mais comuns em firmwares Yoosee/YCC365 e ONVIF genérico
-RTSP_PATHS = ["live1.264", "live2.264", "stream1", "11", "1", "h264stream",
+RTSP_PATHS = ["onvif1", "onvif2", "live1.264", "live2.264", "stream1", "11", "1", "h264stream",
               "live/ch00_0", "cam/realmonitor?channel=1&subtype=0"]
 RTSP_PORTS = [8554, 554]
 ONVIF_PORTS = [8899, 8000, 80, 7575]
@@ -80,23 +80,28 @@ def probe_camera(ip: str, username: str = "admin", password: str = "",
     for url, port in candidate_urls(ip, username, password):
         if port not in ports:
             continue
-        try:
-            info = avsource.ffprobe_url(url, timeout=10)
-        except Exception as exc:
-            attempts.append({"url": url, "ok": False, "error": str(exc)[:140]})
-            continue
-        attempts.append({"url": url, "ok": True, "error": ""})
-        onvif_port = _detect_onvif_port(ip, username, password)
-        return {
-            "ok": True,
-            "source_url": url,
-            "rtsp_port": port,
-            "onvif_port": onvif_port,
-            "video": info["video"],
-            "audio": info["audio"],
-            "attempts": attempts,
-            "note": "",
-        }
+        # Firmwares OEM podem aceitar RTSP mas exigir RTP sobre UDP.
+        for transport in ("tcp", "udp"):
+            try:
+                info = avsource.ffprobe_url(url, timeout=8, transport=transport)
+            except Exception as exc:
+                attempts.append({"url": url, "transport": transport,
+                                 "ok": False, "error": str(exc)[:140]})
+                continue
+            attempts.append({"url": url, "transport": transport,
+                             "ok": True, "error": ""})
+            onvif_port = _detect_onvif_port(ip, username, password)
+            return {
+                "ok": True,
+                "source_url": url,
+                "rtsp_port": port,
+                "rtsp_transport": transport,
+                "onvif_port": onvif_port,
+                "video": info["video"],
+                "audio": info["audio"],
+                "attempts": attempts,
+                "note": "",
+            }
 
     onvif_port = _detect_onvif_port(ip, username, password)
     note = ""
