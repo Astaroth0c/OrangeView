@@ -1,7 +1,7 @@
 {
   "name": "orangeview-desktop",
   "productName": "OrangeView",
-  "version": "1.1.0",
+  "version": "1.2.3",
   "description": "Cliente desktop do OrangeView - monitoramento de câmeras Yoosee",
   "main": "main.js",
   "author": "OrangeView",
