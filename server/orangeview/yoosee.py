@@ -15,6 +15,8 @@ implementação local RTSP/ONVIF cobre as mesmas câmeras sem depender da nuvem.
 """
 from __future__ import annotations
 
+from urllib.parse import quote
+
 from . import avsource, ptz
 
 # Caminhos RTSP mais comuns em firmwares Yoosee/YCC365 e ONVIF genérico
@@ -34,9 +36,12 @@ P2P_NOTE = (
 
 def candidate_urls(ip: str, username: str, password: str):
     """Gera as URLs RTSP candidatas, da mais provável para a menos provável."""
+    # Escape caracteres especiais nas credenciais (ex.: @, #, $, :, /).
     cred = ""
     if username or password:
-        cred = f"{username}:{password}@"
+        safe_user = quote(username, safe="")
+        safe_password = quote(password, safe="")
+        cred = f"{safe_user}:{safe_password}@"
     for port in RTSP_PORTS:
         for path in RTSP_PATHS:
             yield f"rtsp://{cred}{ip}:{port}/{path}", port
