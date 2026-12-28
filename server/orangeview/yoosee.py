@@ -20,7 +20,7 @@ from . import avsource, ptz
 # Caminhos RTSP mais comuns em firmwares Yoosee/YCC365 e ONVIF genérico
 RTSP_PATHS = ["onvif1", "onvif2", "live1.264", "live2.264", "stream1", "11", "1", "h264stream",
               "live/ch00_0", "cam/realmonitor?channel=1&subtype=0"]
-RTSP_PORTS = [8554, 554]
+RTSP_PORTS = [554, 8554]
 ONVIF_PORTS = [8899, 8000, 80, 7575]
 
 P2P_NOTE = (
@@ -75,7 +75,7 @@ def probe_camera(ip: str, username: str = "admin", password: str = "",
                 "firewall libera as portas. " + P2P_NOTE
             ),
         }
-    ports = ports_open + [p for p in RTSP_PORTS if p not in ports_open]
+    ports = ports_open
 
     for url, port in candidate_urls(ip, username, password):
         if port not in ports:
