@@ -75,7 +75,6 @@ class HiipCameraCompatibilityTests(unittest.TestCase):
             self.assertEqual(len(cameras), 1)
             self.assertEqual(cameras[0]["name"], "Camera antiga")
             self.assertEqual(cameras[0]["rtsp_transport"], "tcp")
-            db.close()
 
 
 if __name__ == "__main__":
