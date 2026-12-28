@@ -84,6 +84,11 @@ class Database:
                 )
             self._conn.commit()
 
+    def close(self) -> None:
+        """Fecha a conexão SQLite de forma explícita."""
+        with self._lock:
+            self._conn.close()
+
     def _migrate(self) -> None:
         """Adiciona colunas novas em bancos criados pela v1.0."""
         existing = {r["name"] for r in
