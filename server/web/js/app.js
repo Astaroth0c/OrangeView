@@ -701,6 +701,7 @@ function openCameraForm(camId = null, presetIp = "", presetBrand = "") {
     });
   });
 
+  let detectedRtspTransport = "tcp";
   // Detecção automática / teste
   $("#cf-probe", root).addEventListener("click", async (ev) => {
     const btn = ev.currentTarget;
@@ -719,13 +720,14 @@ function openCameraForm(camId = null, presetIp = "", presetBrand = "") {
       if (res.ok) {
         $("#cf-url", root).value = res.source_url;
         $("#cf-rtsp", root).value = res.rtsp_port;
+        detectedRtspTransport = res.rtsp_transport || "tcp";
         if (res.onvif_port) $("#cf-onvif", root).value = res.onvif_port;
         if (res.audio) $("#cf-audio", root).checked = true;
         const v = res.video || {};
         setNote("ok", `<b>Conectado!</b> ${esc(res.source_url)}<br>
           Vídeo: ${esc(v.codec || "?")} ${v.width || "?"}x${v.height || "?"} ·
           Áudio: ${res.audio ? "sim" : "não"} ·
-          ONVIF: ${res.onvif_port ? "porta " + res.onvif_port : "não detectado"}`);
+          ONVIF: ${res.onvif_port ? "porta " + res.onvif_port : "não detectado"} · Transporte: ${detectedRtspTransport.toUpperCase()}`);
       } else {
         setNote("err", `<b>Não conectou.</b> ${esc(res.note || "Verifique o IP e as credenciais.")}
           <details class="attempts"><summary>Ver tentativas (${res.attempts.length})</summary>
@@ -748,6 +750,7 @@ function openCameraForm(camId = null, presetIp = "", presetBrand = "") {
       username: $("#cf-user", root).value.trim(),
       password: $("#cf-pass", root).value,
       rtsp_port: parseInt($("#cf-rtsp", root).value) || null,
+      rtsp_transport: detectedRtspTransport,
       onvif_port: parseInt($("#cf-onvif", root).value) || null,
       source_url: $("#cf-url", root).value.trim(),
       location: $("#cf-location", root).value.trim(),
