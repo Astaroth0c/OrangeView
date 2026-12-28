@@ -149,7 +149,7 @@ class Database:
                WHERE id=?""",
             (
                 cam["name"], cam.get("source_url", ""), cam.get("brand", "generic"),
-                cam.get("ip", ""), cam.get("rtsp_port"), cam.get("onvif_port"),
+                cam.get("ip", ""), cam.get("rtsp_port"), cam.get("rtsp_transport", "tcp"), cam.get("onvif_port"),
                 cam.get("username", ""), cam.get("password", ""),
                 cam.get("location", ""), int(cam.get("enabled", True)),
                 int(cam.get("audio", False)), int(cam.get("ptz", False)),
