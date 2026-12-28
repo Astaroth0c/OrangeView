@@ -72,12 +72,32 @@ class StreamWorker:
             watcher.start()
 
             started = time.time()
+            frame_path = self.cfg.cam_frames_dir(self.cam["id"]) / "latest.jpg"
+            # Impede que uma imagem antiga seja confundida com vídeo ao vivo.
+            try:
+                frame_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+            first_frame_deadline = started + 15.0
             while (self.proc.poll() is None
                    and not self.stop_flag.is_set()):
+                if self.status != "online":
+                    try:
+                        fresh_frame = (frame_path.is_file()
+                                       and frame_path.stat().st_size > 0
+                                       and frame_path.stat().st_mtime >= started)
+                    except OSError:
+                        fresh_frame = False
+                    if fresh_frame:
+                        self._set_status("online", "recebendo vídeo")
+                    elif time.time() >= first_frame_deadline:
+                        self._set_status(
+                            "error",
+                            "FFmpeg iniciou, mas não recebeu quadros de vídeo em 15 segundos",
+                        )
+                        self.proc.terminate()
+                        break
                 time.sleep(0.4)
-                if (self.status != "online"
-                        and time.time() - started > 4.0):
-                    self._set_status("online")
 
             if self.stop_flag.is_set():
                 if self.proc.poll() is None:
@@ -89,6 +109,11 @@ class StreamWorker:
                 self._set_status("offline")
                 return
 
+            if self.proc.poll() is None:
+                try:
+                    self.proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    self.proc.kill()
             rc = self.proc.wait()
             self._set_status("error", f"ffmpeg saiu (código {rc}) {self.message}")
             backoff = min(backoff * 1.6, 15.0)
