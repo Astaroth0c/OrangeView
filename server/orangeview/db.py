@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS cameras (
     brand            TEXT    NOT NULL DEFAULT 'generic',
     ip               TEXT    NOT NULL DEFAULT '',
     rtsp_port        INTEGER,
+    rtsp_transport   TEXT    NOT NULL DEFAULT 'tcp',
     onvif_port       INTEGER,
     username         TEXT    NOT NULL DEFAULT '',
     password         TEXT    NOT NULL DEFAULT '',
@@ -58,6 +59,7 @@ DEFAULT_SETTINGS = {
 
 # Colunas adicionadas após a v1.0 (migração automática de bancos antigos)
 V1_1_COLUMNS = {
+    "rtsp_transport": "TEXT NOT NULL DEFAULT 'tcp'",
     "motion_enabled": "INTEGER NOT NULL DEFAULT 1",
     "motion_start":   "TEXT    NOT NULL DEFAULT ''",
     "motion_end":     "TEXT    NOT NULL DEFAULT ''",
@@ -118,14 +120,14 @@ class Database:
     def insert_camera(self, cam: dict) -> int:
         return self.execute(
             """INSERT INTO cameras
-               (name, source_url, brand, ip, rtsp_port, onvif_port, username,
+               (name, source_url, brand, ip, rtsp_port, rtsp_transport, onvif_port, username,
                 password, location, enabled, audio, ptz, ptz_mode,
                 ptz_url_template, record, created_at,
                 motion_enabled, motion_start, motion_end, motion_zones)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (
                 cam["name"], cam.get("source_url", ""), cam.get("brand", "generic"),
-                cam.get("ip", ""), cam.get("rtsp_port"), cam.get("onvif_port"),
+                cam.get("ip", ""), cam.get("rtsp_port"), cam.get("rtsp_transport", "tcp"), cam.get("onvif_port"),
                 cam.get("username", ""), cam.get("password", ""),
                 cam.get("location", ""), int(cam.get("enabled", True)),
                 int(cam.get("audio", False)), int(cam.get("ptz", False)),
@@ -140,7 +142,7 @@ class Database:
     def update_camera(self, cam_id: int, cam: dict) -> None:
         self.execute(
             """UPDATE cameras SET
-               name=?, source_url=?, brand=?, ip=?, rtsp_port=?, onvif_port=?,
+               name=?, source_url=?, brand=?, ip=?, rtsp_port=?, rtsp_transport=?, onvif_port=?,
                username=?, password=?, location=?, enabled=?, audio=?, ptz=?,
                ptz_mode=?, ptz_url_template=?, record=?,
                motion_enabled=?, motion_start=?, motion_end=?, motion_zones=?
