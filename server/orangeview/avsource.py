@@ -225,8 +225,9 @@ def ffprobe_url(url: str, timeout: int = 12, transport: str = "tcp") -> dict:
     if transport not in ("tcp", "udp"):
         transport = "tcp"
     args = ["ffprobe", "-v", "error", "-rtsp_transport", transport,
-            "-timeout", "8000000",
-            "-show_entries", "stream=codec_type,codec_name,width,height",
+            "-timeout", "8000000", "-read_intervals", "%+4",
+            "-count_frames",
+            "-show_entries", "stream=codec_type,codec_name,width,height,nb_read_frames",
             "-of", "json", url]
     try:
         proc = subprocess.run(args, capture_output=True, timeout=timeout)
@@ -240,6 +241,13 @@ def ffprobe_url(url: str, timeout: int = 12, transport: str = "tcp") -> dict:
     video = next((s for s in streams if s.get("codec_type") == "video"), None)
     if not video:
         raise RuntimeError("nenhuma stream de vídeo encontrada")
+    # A presença de metadados não basta: exige pelo menos um quadro recebido.
+    try:
+        frames = int(video.get("nb_read_frames") or 0)
+    except (TypeError, ValueError):
+        frames = 0
+    if frames < 1:
+        raise RuntimeError("a câmera anunciou vídeo, mas não entregou nenhum quadro")
     return {
         "video": {
             "codec": video.get("codec_name"),
