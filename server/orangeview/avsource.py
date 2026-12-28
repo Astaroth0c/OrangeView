@@ -201,7 +201,7 @@ def build_record_args(cam: dict, cfg, transcode: bool = False) -> list[str]:
         transcode = True
         audio_map = ["-map", "1:a"] if cam.get("audio") else ["-an"]
     else:
-        args += rtsp_input_args(url)
+        args += rtsp_input_args(url, cam.get("rtsp_transport", "tcp"))
         args += ["-filter_complex", base_filter(url, cam.get("name"))]
         audio_map = ["-map", "0:a?"] if cam.get("audio") else ["-an"]
 
