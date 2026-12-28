@@ -77,5 +77,30 @@ class HiipCameraCompatibilityTests(unittest.TestCase):
             self.assertEqual(cameras[0]["rtsp_transport"], "tcp")
 
 
+
+    def test_rtsp_probe_requires_at_least_one_decoded_frame(self):
+        import json
+        from unittest.mock import patch, Mock
+
+        ok = Mock(returncode=0, stdout=json.dumps({
+            "streams": [{
+                "codec_type": "video", "codec_name": "h264",
+                "width": 1920, "height": 1080, "nb_read_frames": "1"
+            }]
+        }).encode(), stderr=b"")
+        with patch("orangeview.avsource.subprocess.run", return_value=ok):
+            info = avsource.ffprobe_url("rtsp://camera/onvif1")
+        self.assertEqual(info["video"]["codec"], "h264")
+
+        no_frames = Mock(returncode=0, stdout=json.dumps({
+            "streams": [{
+                "codec_type": "video", "codec_name": "h264",
+                "width": 1920, "height": 1080, "nb_read_frames": "0"
+            }]
+        }).encode(), stderr=b"")
+        with patch("orangeview.avsource.subprocess.run", return_value=no_frames):
+            with self.assertRaisesRegex(RuntimeError, "não entregou nenhum quadro"):
+                avsource.ffprobe_url("rtsp://camera/onvif1")
+
 if __name__ == "__main__":
     unittest.main()
