@@ -220,9 +220,11 @@ def build_record_args(cam: dict, cfg, transcode: bool = False) -> list[str]:
     return args
 
 
-def ffprobe_url(url: str, timeout: int = 12) -> dict:
-    """Sonda uma URL RTSP com ffprobe e devolve informações dos streams."""
-    args = ["ffprobe", "-v", "error", "-rtsp_transport", "tcp",
+def ffprobe_url(url: str, timeout: int = 12, transport: str = "tcp") -> dict:
+    """Sonda uma URL RTSP por TCP ou UDP e devolve informações dos streams."""
+    if transport not in ("tcp", "udp"):
+        transport = "tcp"
+    args = ["ffprobe", "-v", "error", "-rtsp_transport", transport,
             "-timeout", "8000000",
             "-show_entries", "stream=codec_type,codec_name,width,height",
             "-of", "json", url]
