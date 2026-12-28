@@ -709,7 +709,7 @@ function openCameraForm(camId = null, presetIp = "", presetBrand = "") {
     if (!ip) { setNote("err", "Informe o <b>IP</b> da câmera para detectar automaticamente."); return; }
     btn.disabled = true;
     btn.innerHTML = '<svg><use href="#i-refresh"/></svg> Testando…';
-    setNote("warn", "Testando portas RTSP (8554/554) e caminhos do Yoosee (live1.264, live2.264…) - pode levar até 1 minuto.");
+    setNote("warn", "Testando caminhos RTSP conhecidos, incluindo ONVIF, por TCP e UDP. Isso pode levar alguns minutos.");
     try {
       const res = await api.post("/api/probe", {
         ip,
