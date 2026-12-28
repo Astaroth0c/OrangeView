@@ -148,13 +148,23 @@ jobs:
         working-directory: desktop
         run: ${{ matrix.command }}
 
+      - name: Validar instalador Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem desktop/dist -Filter "*.exe" | Where-Object { $_.Name -like "OrangeView Setup *.exe" } | Select-Object -First 1
+          if (!$installer) { throw "Instalador OrangeView (.exe) não foi encontrado." }
+          if ($installer.Length -lt 50000000) { throw "Instalador parece incompleto: tamanho menor que 50 MB." }
+          Write-Host "Instalador validado: $($installer.Name) - $([math]::Round($installer.Length / 1MB, 1)) MB"
+          Get-ChildItem desktop/dist | Select-Object Name, Length
+
       - name: Publicar instalador Windows
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
         with:
           name: OrangeView-Instalador-Windows
           path: |
-            desktop/dist/OrangeView-Setup-*.exe
+            desktop/dist/*.exe
             desktop/dist/*.blockmap
             desktop/dist/latest.yml
           if-no-files-found: error
