@@ -114,8 +114,11 @@ def demo_filter(spec_id: str, label: str | None = None) -> str:
     return filt
 
 
-def rtsp_input_args(source_url: str) -> list[str]:
-    return ["-rtsp_transport", "tcp", "-timeout", "8000000", "-i", source_url]
+def rtsp_input_args(source_url: str, transport: str = "tcp") -> list[str]:
+    """Abre RTSP no transporte selecionado; UDP é útil em firmwares OEM."""
+    if transport not in ("tcp", "udp"):
+        transport = "tcp"
+    return ["-rtsp_transport", transport, "-timeout", "8000000", "-i", source_url]
 
 
 def base_filter(source_url: str, label: str) -> str:
@@ -168,7 +171,7 @@ def build_stream_args(cam: dict, cfg) -> list[str]:
         base = demo_filter(spec_id, cam.get("name"))
         with_audio = bool(cam.get("audio"))
     else:
-        args += rtsp_input_args(url)
+        args += rtsp_input_args(url, cam.get("rtsp_transport", "tcp"))
         base = base_filter(url, cam.get("name"))
         with_audio = bool(cam.get("audio"))
 
