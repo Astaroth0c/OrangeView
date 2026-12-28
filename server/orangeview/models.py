@@ -12,6 +12,7 @@ class CameraIn(BaseModel):
     brand: Literal["yoosee", "onvif", "generic"] = "generic"
     ip: str = ""
     rtsp_port: Optional[int] = None
+    rtsp_transport: Literal["tcp", "udp"] = "tcp"
     onvif_port: Optional[int] = None
     username: str = ""
     password: str = ""
@@ -46,6 +47,7 @@ class ProbeResult(BaseModel):
     ok: bool
     source_url: str = ""
     rtsp_port: Optional[int] = None
+    rtsp_transport: str = "tcp"
     onvif_port: Optional[int] = None
     video: Optional[dict] = None
     audio: bool = False

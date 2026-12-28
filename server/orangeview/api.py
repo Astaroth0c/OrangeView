@@ -204,7 +204,7 @@ def grab_fresh_frame(request: Request, cam_id: int):
     out = app.state.cfg.cam_frames_dir(cam_id) / "grab.jpg"
     if shutil.which("ffmpeg") and src.startswith(("rtsp://", "http://", "https://")):
         cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error",
-               "-rtsp_transport", "tcp", "-y",
+               "-rtsp_transport", cam.get("rtsp_transport", "tcp"), "-y",
                "-i", src, "-frames:v", "1", "-q:v", "3", str(out)]
         try:
             subprocess.run(cmd, stdout=subprocess.DEVNULL,

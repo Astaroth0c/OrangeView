@@ -56,6 +56,12 @@ class StreamWorker:
         while not self.stop_flag.is_set():
             self._set_status("starting")
             try:
+                frame_path = self.cfg.cam_frames_dir(self.cam["id"]) / "latest.jpg"
+                # Remove o quadro anterior antes de iniciar o FFmpeg.
+                try:
+                    frame_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
                 args = avsource.build_stream_args(self.cam, self.cfg)
                 self.proc = subprocess.Popen(
                     args, stdout=subprocess.DEVNULL,
@@ -72,12 +78,28 @@ class StreamWorker:
             watcher.start()
 
             started = time.time()
+            first_frame_deadline = started + 15.0
+            first_frame_timeout = False
             while (self.proc.poll() is None
                    and not self.stop_flag.is_set()):
+                if self.status != "online":
+                    try:
+                        fresh_frame = (frame_path.is_file()
+                                       and frame_path.stat().st_size > 0
+                                       and frame_path.stat().st_mtime >= started)
+                    except OSError:
+                        fresh_frame = False
+                    if fresh_frame:
+                        self._set_status("online", "recebendo vídeo")
+                    elif time.time() >= first_frame_deadline:
+                        first_frame_timeout = True
+                        self._set_status(
+                            "error",
+                            "FFmpeg iniciou, mas não recebeu quadros de vídeo em 15 segundos",
+                        )
+                        self.proc.terminate()
+                        break
                 time.sleep(0.4)
-                if (self.status != "online"
-                        and time.time() - started > 4.0):
-                    self._set_status("online")
 
             if self.stop_flag.is_set():
                 if self.proc.poll() is None:
@@ -89,8 +111,14 @@ class StreamWorker:
                 self._set_status("offline")
                 return
 
+            if self.proc.poll() is None:
+                try:
+                    self.proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    self.proc.kill()
             rc = self.proc.wait()
-            self._set_status("error", f"ffmpeg saiu (código {rc}) {self.message}")
+            if not first_frame_timeout:
+                self._set_status("error", f"ffmpeg saiu (código {rc}) {self.message}")
             backoff = min(backoff * 1.6, 15.0)
             # espera entre tentativas, reagindo a stop imediato
             waited = 0.0
@@ -117,6 +145,7 @@ class StreamWorker:
     def update(self, cam: dict) -> None:
         """Atualiza parâmetros; reinicia o ffmpeg se a fonte mudou."""
         restart = (cam["source_url"] != self.cam.get("source_url")
+                   or cam.get("rtsp_transport", "tcp") != self.cam.get("rtsp_transport", "tcp")
                    or bool(cam.get("audio")) != bool(self.cam.get("audio"))
                    or bool(cam.get("enabled")) != bool(self.cam.get("enabled")))
         self.cam = dict(cam)

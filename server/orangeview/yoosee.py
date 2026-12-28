@@ -15,12 +15,14 @@ implementação local RTSP/ONVIF cobre as mesmas câmeras sem depender da nuvem.
 """
 from __future__ import annotations
 
+from urllib.parse import quote
+
 from . import avsource, ptz
 
 # Caminhos RTSP mais comuns em firmwares Yoosee/YCC365 e ONVIF genérico
-RTSP_PATHS = ["live1.264", "live2.264", "stream1", "11", "1", "h264stream",
+RTSP_PATHS = ["onvif1", "onvif2", "live1.264", "live2.264", "stream1", "11", "1", "h264stream",
               "live/ch00_0", "cam/realmonitor?channel=1&subtype=0"]
-RTSP_PORTS = [8554, 554]
+RTSP_PORTS = [554, 8554]
 ONVIF_PORTS = [8899, 8000, 80, 7575]
 
 P2P_NOTE = (
@@ -34,9 +36,12 @@ P2P_NOTE = (
 
 def candidate_urls(ip: str, username: str, password: str):
     """Gera as URLs RTSP candidatas, da mais provável para a menos provável."""
+    # Escape caracteres especiais nas credenciais (ex.: @, #, $, :, /).
     cred = ""
     if username or password:
-        cred = f"{username}:{password}@"
+        safe_user = quote(username, safe="")
+        safe_password = quote(password, safe="")
+        cred = f"{safe_user}:{safe_password}@"
     for port in RTSP_PORTS:
         for path in RTSP_PATHS:
             yield f"rtsp://{cred}{ip}:{port}/{path}", port
@@ -75,28 +80,33 @@ def probe_camera(ip: str, username: str = "admin", password: str = "",
                 "firewall libera as portas. " + P2P_NOTE
             ),
         }
-    ports = ports_open + [p for p in RTSP_PORTS if p not in ports_open]
+    ports = ports_open
 
     for url, port in candidate_urls(ip, username, password):
         if port not in ports:
             continue
-        try:
-            info = avsource.ffprobe_url(url, timeout=10)
-        except Exception as exc:
-            attempts.append({"url": url, "ok": False, "error": str(exc)[:140]})
-            continue
-        attempts.append({"url": url, "ok": True, "error": ""})
-        onvif_port = _detect_onvif_port(ip, username, password)
-        return {
-            "ok": True,
-            "source_url": url,
-            "rtsp_port": port,
-            "onvif_port": onvif_port,
-            "video": info["video"],
-            "audio": info["audio"],
-            "attempts": attempts,
-            "note": "",
-        }
+        # Firmwares OEM podem aceitar RTSP mas exigir RTP sobre UDP.
+        for transport in ("tcp", "udp"):
+            try:
+                info = avsource.ffprobe_url(url, timeout=8, transport=transport)
+            except Exception as exc:
+                attempts.append({"url": url, "transport": transport,
+                                 "ok": False, "error": str(exc)[:140]})
+                continue
+            attempts.append({"url": url, "transport": transport,
+                             "ok": True, "error": ""})
+            onvif_port = _detect_onvif_port(ip, username, password)
+            return {
+                "ok": True,
+                "source_url": url,
+                "rtsp_port": port,
+                "rtsp_transport": transport,
+                "onvif_port": onvif_port,
+                "video": info["video"],
+                "audio": info["audio"],
+                "attempts": attempts,
+                "note": "",
+            }
 
     onvif_port = _detect_onvif_port(ip, username, password)
     note = ""

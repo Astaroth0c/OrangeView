@@ -99,7 +99,7 @@ function buildMenu() {
             dialog.showMessageBox({
               type: "info",
               title: "Sobre o OrangeView",
-              message: "OrangeView v1.1.0",
+              message: "OrangeView v1.2.3",
               detail: "Sistema de monitoramento de câmeras compatível com " +
                       "Yoosee/YCC365, ONVIF e RTSP.\n\n" +
                       "Servidor: " + serverUrl(),

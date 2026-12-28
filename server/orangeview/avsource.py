@@ -114,8 +114,11 @@ def demo_filter(spec_id: str, label: str | None = None) -> str:
     return filt
 
 
-def rtsp_input_args(source_url: str) -> list[str]:
-    return ["-rtsp_transport", "tcp", "-timeout", "8000000", "-i", source_url]
+def rtsp_input_args(source_url: str, transport: str = "tcp") -> list[str]:
+    """Abre RTSP no transporte selecionado; UDP é útil em firmwares OEM."""
+    if transport not in ("tcp", "udp"):
+        transport = "tcp"
+    return ["-rtsp_transport", transport, "-timeout", "8000000", "-i", source_url]
 
 
 def base_filter(source_url: str, label: str) -> str:
@@ -168,7 +171,7 @@ def build_stream_args(cam: dict, cfg) -> list[str]:
         base = demo_filter(spec_id, cam.get("name"))
         with_audio = bool(cam.get("audio"))
     else:
-        args += rtsp_input_args(url)
+        args += rtsp_input_args(url, cam.get("rtsp_transport", "tcp"))
         base = base_filter(url, cam.get("name"))
         with_audio = bool(cam.get("audio"))
 
@@ -198,7 +201,7 @@ def build_record_args(cam: dict, cfg, transcode: bool = False) -> list[str]:
         transcode = True
         audio_map = ["-map", "1:a"] if cam.get("audio") else ["-an"]
     else:
-        args += rtsp_input_args(url)
+        args += rtsp_input_args(url, cam.get("rtsp_transport", "tcp"))
         args += ["-filter_complex", base_filter(url, cam.get("name"))]
         audio_map = ["-map", "0:a?"] if cam.get("audio") else ["-an"]
 
@@ -217,11 +220,14 @@ def build_record_args(cam: dict, cfg, transcode: bool = False) -> list[str]:
     return args
 
 
-def ffprobe_url(url: str, timeout: int = 12) -> dict:
-    """Sonda uma URL RTSP com ffprobe e devolve informações dos streams."""
-    args = ["ffprobe", "-v", "error", "-rtsp_transport", "tcp",
-            "-timeout", "8000000",
-            "-show_entries", "stream=codec_type,codec_name,width,height",
+def ffprobe_url(url: str, timeout: int = 12, transport: str = "tcp") -> dict:
+    """Sonda uma URL RTSP por TCP ou UDP e devolve informações dos streams."""
+    if transport not in ("tcp", "udp"):
+        transport = "tcp"
+    args = ["ffprobe", "-v", "error", "-rtsp_transport", transport,
+            "-timeout", "8000000", "-read_intervals", "%+4",
+            "-count_frames",
+            "-show_entries", "stream=codec_type,codec_name,width,height,nb_read_frames",
             "-of", "json", url]
     try:
         proc = subprocess.run(args, capture_output=True, timeout=timeout)
@@ -235,6 +241,13 @@ def ffprobe_url(url: str, timeout: int = 12) -> dict:
     video = next((s for s in streams if s.get("codec_type") == "video"), None)
     if not video:
         raise RuntimeError("nenhuma stream de vídeo encontrada")
+    # A presença de metadados não basta: exige pelo menos um quadro recebido.
+    try:
+        frames = int(video.get("nb_read_frames") or 0)
+    except (TypeError, ValueError):
+        frames = 0
+    if frames < 1:
+        raise RuntimeError("a câmera anunciou vídeo, mas não entregou nenhum quadro")
     return {
         "video": {
             "codec": video.get("codec_name"),
