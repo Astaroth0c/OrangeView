@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from . import __version__, discovery, ptz, sharing, yoosee
 from .models import (CameraIn, ConfigImportRequest, DemoSeedRequest,
                      DiscoverResult, PTZPresetRequest, PTZRequest, ProbeRequest,
-                     SettingsIn, ShareInviteIn)
+                     SettingsIn, ShareInviteIn, ShareAutoAddIn)
 
 router = APIRouter()
 
@@ -281,6 +281,130 @@ def save_camera_share(request: Request, req: ShareInviteIn):
         raise HTTPException(422, result.get("message", "convite não reconhecido"))
     share_id = request.app.state.db.insert_share(result)
     return next((s for s in request.app.state.db.list_shares() if s["id"] == share_id), {"id": share_id})
+
+
+@router.post("/api/shares/auto-add")
+def auto_add_camera_from_share(request: Request, req: ShareAutoAddIn):
+    """Resolve um convite e tenta cadastrar a câmera via RTSP na LAN."""
+    result = sharing.inspect_invite(req.url)
+    if not result.get("recognized"):
+        raise HTTPException(422, result.get("message", "convite não reconhecido"))
+    if result.get("expired"):
+        raise HTTPException(410, "Este convite já expirou. Gere um novo compartilhamento no Yoosee.")
+
+    app = request.app
+    db = app.state.db
+    if not any(s.get("invite_hash") == result["invite_hash"] for s in db.list_shares()):
+        db.insert_share(result)
+
+    devices = discovery.network_discover(timeout=2.5)
+    # Só tenta endereços com porta RTSP detectada. Uma assinatura de marca
+    # sozinha não comprova que o dispositivo oferece vídeo local.
+    candidates = [d for d in devices
+                  if set(d.get("ports", [])) & {554, 8554}]
+    if req.selected_ip:
+        candidates = [d for d in candidates if d.get("ip") == req.selected_ip]
+        if not candidates:
+            raise HTTPException(422, "O IP selecionado não foi encontrado com RTSP acessível. Faça uma nova busca na rede.")
+
+    if not candidates:
+        return {
+            "ok": False, "needs_password": False, "needs_selection": False,
+            "candidates": [],
+            "message": (
+                "Convite salvo, mas nenhuma câmera com porta RTSP acessível foi encontrada. "
+                "Confirme se computador e câmera estão na mesma rede, sem isolamento de clientes, "
+                "e se RTSP/ONVIF está habilitado no equipamento."
+            ),
+        }
+
+    candidates = candidates[:8]
+    existing_cameras = {cam.get("ip"): cam for cam in db.list_cameras() if cam.get("ip")}
+    for device in candidates:
+        existing = existing_cameras.get(device["ip"])
+        if existing and existing.get("source_url"):
+            return {"ok": True, "already_added": True,
+                    "camera": {k: v for k, v in _camera_out(app, existing).items()
+                               if k != "password"},
+                    "message": "Esta câmera já está cadastrada no OrangeView."}
+
+    import concurrent.futures
+    def test_device(device):
+        return device, yoosee.probe_camera(
+            device["ip"], req.username or "admin", req.password, "yoosee")
+
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=min(8, len(candidates)))
+    futures = {pool.submit(test_device, device): device for device in candidates}
+    completed, pending = concurrent.futures.wait(
+        futures, timeout=45, return_when=concurrent.futures.ALL_COMPLETED)
+    for future in pending:
+        future.cancel()
+    pool.shutdown(wait=False, cancel_futures=True)
+
+    successes = []
+    for future in completed:
+        try:
+            device, probe = future.result()
+        except Exception:
+            continue
+        if probe.get("ok") and probe.get("source_url"):
+            successes.append((device, probe))
+
+    # Nunca associar um convite a uma câmera escolhida arbitrariamente.
+    if len(successes) > 1 and not req.selected_ip:
+        return {
+            "ok": False, "needs_password": False, "needs_selection": True,
+            "candidates": [{"ip": d["ip"], "ports": d.get("ports", [])}
+                           for d, _ in successes],
+            "message": "Mais de uma câmera aceitou a conexão. Selecione o IP da câmera compartilhada para evitar cadastrar o equipamento errado.",
+        }
+
+    if successes:
+        device, probe = successes[0]
+        ip = device["ip"]
+        # Revalida duplicidade antes de gravar, inclusive em tentativas repetidas.
+        existing = next((cam for cam in db.list_cameras()
+                         if cam.get("ip") == ip and cam.get("source_url")), None)
+        if existing:
+            return {"ok": True, "already_added": True,
+                    "camera": {k: v for k, v in _camera_out(app, existing).items()
+                               if k != "password"},
+                    "message": "Esta câmera já está cadastrada no OrangeView."}
+        cam_data = {
+            "name": f"Yoosee {result.get('device_id') or ip}",
+            "source_url": probe["source_url"],
+            "brand": "yoosee", "ip": ip,
+            "rtsp_port": probe.get("rtsp_port"),
+            "onvif_port": probe.get("onvif_port"),
+            "username": req.username or "admin", "password": req.password,
+            "location": "Rede local", "enabled": True,
+            "audio": bool(probe.get("audio")), "ptz": bool(probe.get("onvif_port")),
+            "ptz_mode": "onvif", "ptz_url_template": "",
+            "record": False, "motion_enabled": True,
+            "motion_start": "", "motion_end": "", "motion_zones": [],
+        }
+        cam_id = db.insert_camera(_cam_for_save(cam_data))
+        cam = db.get_camera(cam_id)
+        _start_managers(app, cam)
+        safe_camera = {k: v for k, v in _camera_out(app, cam).items()
+                       if k != "password"}
+        return {"ok": True, "camera": safe_camera,
+                "message": "Câmera localizada, conexão RTSP validada e cadastro criado automaticamente."}
+
+    timed_out = bool(pending)
+    return {
+        "ok": False, "needs_password": not bool(req.password),
+        "needs_selection": False,
+        "candidates": [{"ip": d["ip"], "ports": d.get("ports", [])}
+                       for d in candidates],
+        "message": (
+            "A busca atingiu o limite de 45 segundos. Tente novamente ou selecione o IP da câmera."
+            if timed_out else
+            "Encontrei dispositivo(s) com RTSP, mas a conexão não foi validada com admin sem senha. Informe a senha local da câmera para tentar novamente."
+            if not req.password else
+            "Encontrei dispositivo(s), mas não consegui validar o vídeo com essa senha. Confira a senha local e se RTSP está habilitado."
+        ),
+    }
 
 
 @router.delete("/api/shares/{share_id}")

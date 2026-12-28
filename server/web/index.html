@@ -288,6 +288,15 @@
         </div>
 
         <div class="panel">
+          <h2><svg><use href="#i-download"/></svg> Atualizações do OrangeView</h2>
+          <p class="panel-hint">Verifique novas versões e instale atualizações sem baixar o instalador manualmente.</p>
+          <div class="backup-actions">
+            <button id="btn-check-updates" class="btn"><svg><use href="#i-refresh"/></svg> Verificar atualizações</button>
+            <button id="btn-install-update" class="btn primary" hidden>Instalar e reiniciar</button>
+          </div>
+          <div id="update-status" class="panel-hint" role="status">Carregando versão instalada…</div>
+        </div>
+        <div class="panel">
           <h2><svg><use href="#i-download"/></svg> Backup e restauração</h2>
           <p class="panel-hint">Exporte câmeras e configurações para um arquivo JSON e
           restaure em outra instalação. Por segurança, senhas das câmeras e o token do

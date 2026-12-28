@@ -528,15 +528,20 @@ function openShareForm() {
   root.innerHTML = `
     <div class="modal-backdrop">
       <div class="modal narrow">
-        <div class="modal-head"><h3>Adicionar por compartilhamento</h3><button class="icon-btn modal-close"><svg><use href="#i-x"/></svg></button></div>
+        <div class="modal-head"><h3>Adicionar câmera por compartilhamento</h3><button class="icon-btn modal-close"><svg><use href="#i-x"/></svg></button></div>
         <div class="modal-body">
-          <p class="panel-hint">Cole o link de convite gerado pelo Yoosee ou YCC365. O OrangeView identifica o dispositivo e guarda os metadados sem armazenar o código secreto.</p>
-          <div class="form-row"><label>Link ou convite</label><textarea id="share-url" class="input" rows="4" placeholder="Cole aqui o link de compartilhamento..."></textarea></div>
+          <p class="panel-hint">Leia ou cole o convite Yoosee/YCC365. O OrangeView vai procurar a câmera na rede local, testar a conexão e cadastrá-la automaticamente quando conseguir acessar o vídeo.</p>
+          <div class="form-row"><label>Link ou convite QR</label><textarea id="share-url" class="input" rows="3" placeholder="Cole aqui o link de compartilhamento..."></textarea></div>
           <div id="share-inspect-result" class="form-note"></div>
-          <div class="form-row"><button class="btn" id="share-inspect">Analisar convite</button></div>
+          <div class="form-row"><button class="btn" id="share-inspect">Validar convite</button></div>
           <div id="share-details" hidden></div>
+          <div id="share-credentials" hidden>
+            <div class="form-row"><label>Usuário local da câmera</label><input id="share-username" class="input" value="admin" autocomplete="username"></div>
+            <div class="form-row"><label>Senha local da câmera</label><input id="share-password" class="input" type="password" autocomplete="current-password" placeholder="Digite a senha da câmera"></div>
+            <p class="panel-hint">Essa senha é a da conexão local RTSP/ONVIF, não o código do convite.</p>
+          </div>
         </div>
-        <div class="modal-foot"><button class="btn" id="share-cancel">Fechar</button><button class="btn primary" id="share-save" disabled>Guardar convite</button></div>
+        <div class="modal-foot"><button class="btn" id="share-cancel">Fechar</button><button class="btn primary" id="share-save" disabled>Localizar e adicionar</button></div>
       </div>
     </div>`;
   const close=()=>closeModal();
@@ -545,26 +550,69 @@ function openShareForm() {
   let inspected=false;
   $("#share-inspect",root).addEventListener("click",async()=>{
     const url=$("#share-url",root).value.trim(), out=$("#share-inspect-result",root);
-    if(!url){out.className="form-note err";out.textContent="Cole o link primeiro.";return;}
-    out.className="form-note warn";out.textContent="Analisando convite…";
+    if(!url){out.className="form-note err";out.textContent="Leia o QR Code ou cole o link do convite primeiro.";return;}
+    out.className="form-note warn";out.textContent="Validando convite…";
     try{
       const data=await api.post("/api/shares/inspect",{url});
       inspected=true;
-      out.className="form-note ok";
+      out.className=data.expired?"form-note err":"form-note ok";
       out.textContent=(data.brand==="yoosee"?"Yoosee":"YCC365")+" reconhecido. Dispositivo: "+(data.device_id||"não informado")+". "+(data.expires_at?"Validade: "+new Date(data.expires_at*1000).toLocaleString("pt-BR")+". ":"")+data.message;
       $("#share-details",root).hidden=false;
-      $("#share-details",root).textContent="Permissão: "+(data.permission||"não informada")+" · App: "+(data.app_version||"não informada");
-      $("#share-save",root).disabled=false;
+      $("#share-details",root).textContent="Permissão: "+(data.permission||"não informada")+" · Próxima etapa: busca automática na rede local.";
+      $("#share-save",root).disabled=!!data.expired;
     }catch(e){inspected=false;out.className="form-note err";out.textContent=e.message;$("#share-save",root).disabled=true;}
   });
   $("#share-save",root).addEventListener("click",async()=>{
     if(!inspected)return;
-    const btn=$("#share-save",root);btn.disabled=true;btn.textContent="Guardando…";
-    try{await api.post("/api/shares",{url:$("#share-url",root).value.trim()});toast("Convite guardado","Metadados salvos. A conexão P2P ainda depende de SDK/API autorizado; tente a descoberta local para acessar a câmera sem o app.","ok",6500);close();await loadShareInvites();}
-    catch(e){toast("Não foi possível guardar",e.message,"err");btn.disabled=false;btn.textContent="Guardar convite";}
+    const btn=$("#share-save",root), out=$("#share-inspect-result",root);
+    btn.disabled=true;btn.textContent="Procurando câmera na rede…";
+    try{
+      const payload={
+        url:$("#share-url",root).value.trim(),
+        username:$("#share-username",root)?.value.trim()||"admin",
+        password:$("#share-password",root)?.value||""
+      };
+      let result=await api.post("/api/shares/auto-add",payload);
+      if(result.needs_selection){
+        const ips=(result.candidates||[]).map(d=>d.ip);
+        const selected=window.prompt(
+          "Mais de uma câmera respondeu. Digite o IP da câmera compartilhada:\n"+ips.join("\n"),
+          ips[0]||""
+        );
+        if(!selected){
+          out.className="form-note warn";
+          out.textContent="Seleção cancelada. Nenhuma câmera foi cadastrada.";
+          btn.textContent="Selecionar câmera";
+          btn.disabled=false;
+          return;
+        }
+        result=await api.post("/api/shares/auto-add",{...payload,selected_ip:selected.trim()});
+      }
+      if(result.ok){
+        toast("Câmera adicionada!",result.message,"ok",6000);
+        close();
+        await refreshCameras();
+        await loadShareInvites();
+        return;
+      }
+      out.className=result.needs_password?"form-note warn":"form-note err";
+      out.textContent=result.message+(result.candidates?.length?" IP(s) localizado(s): "+result.candidates.map(d=>d.ip).join(", "):"");
+      if(result.needs_password){
+        $("#share-credentials",root).hidden=false;
+        $("#share-password",root).focus();
+        btn.textContent="Tentar novamente";
+        btn.disabled=false;
+      }else{
+        btn.textContent="Tentar busca novamente";
+        btn.disabled=false;
+      }
+      await loadShareInvites();
+    }catch(e){
+      out.className="form-note err";out.textContent=e.message;
+      btn.textContent="Tentar novamente";btn.disabled=false;
+    }
   });
 }
-
 async function loadShareInvites(){
   const target=$("#share-list");if(!target)return;
   try{
@@ -1382,6 +1430,37 @@ $("#btn-demo-reset").addEventListener("click", async () => {
   toast("Câmeras de demonstração recriadas", "", "ok");
   await refreshCameras();
 });
+
+/* Atualizações do aplicativo desktop (Electron). */
+(function setupDesktopUpdater(){
+  const checkBtn=$("#btn-check-updates"), installBtn=$("#btn-install-update"), status=$("#update-status");
+  if(!checkBtn || !status) return;
+  if(!window.orangeview?.isDesktop){
+    checkBtn.disabled=true;
+    status.textContent="Atualizações automáticas disponíveis na versão desktop instalada."; 
+    return;
+  }
+  status.textContent="OrangeView v"+(state.health?.version||"")+" instalado."; 
+  checkBtn.addEventListener("click",async()=>{
+    checkBtn.disabled=true;status.textContent="Verificando atualizações…";
+    try{const result=await window.orangeview.checkForUpdates();if(!result?.ok)status.textContent=result?.message||"Não foi possível iniciar a verificação.";}
+    catch(error){status.textContent="Erro ao verificar: "+error.message;}
+    finally{checkBtn.disabled=false;}
+  });
+  installBtn.addEventListener("click",async()=>{
+    installBtn.disabled=true;status.textContent="Reiniciando para instalar a atualização…";
+    try{await window.orangeview.installUpdate();}
+    catch(error){installBtn.disabled=false;status.textContent="Falha ao iniciar instalação: "+error.message;}
+  });
+  window.orangeview.onUpdateStatus((data)=>{
+    if(data.status==="checking")status.textContent="Consultando o servidor de atualizações…";
+    else if(data.status==="available")status.textContent="Nova versão "+data.version+" encontrada. Download iniciado…";
+    else if(data.status==="downloading")status.textContent="Baixando atualização: "+data.percent+"%."; 
+    else if(data.status==="downloaded"){status.textContent="Atualização "+data.version+" pronta para instalar.";installBtn.hidden=false;}
+    else if(data.status==="not-available")status.textContent="Você já está usando a versão mais recente (v"+(data.version||"") +").";
+    else if(data.status==="error")status.textContent="Não foi possível atualizar: "+(data.message||"erro desconhecido");
+  });
+})();
 
 /* ------------------------------------------------------------------- */
 /*  WebSocket (eventos em tempo real)                                  */
