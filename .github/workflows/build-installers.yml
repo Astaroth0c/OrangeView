@@ -154,8 +154,11 @@ jobs:
         run: |
           $installer = Get-ChildItem desktop/dist -Filter "*.exe" | Where-Object { $_.Name -like "OrangeView Setup *.exe" } | Select-Object -First 1
           if (!$installer) { throw "Instalador OrangeView (.exe) não foi encontrado." }
-          if ($installer.Length -lt 50000000) { throw "Instalador parece incompleto: tamanho menor que 50 MB." }
-          Write-Host "Instalador validado: $($installer.Name) - $([math]::Round($installer.Length / 1MB, 1)) MB"
+          if ($installer.Length -lt 150000000) { throw "Instalador incompleto: tamanho abaixo de 150 MB; o backend integrado pode estar ausente." }
+          $backend = Join-Path (Get-Location) "desktop/dist/win-unpacked/resources/backend"
+          if (!(Test-Path (Join-Path $backend "orangeview-server.exe"))) { throw "Backend OrangeView ausente do instalador." }
+          if (!(Test-Path (Join-Path $backend "ffmpeg.exe"))) { throw "FFmpeg ausente dos recursos integrados." }
+          Write-Host "Instalador validado com backend e FFmpeg: $($installer.Name) - $([math]::Round($installer.Length / 1MB, 1)) MB"
           Get-ChildItem desktop/dist | Select-Object Name, Length
 
       - name: Publicar instalador Windows
