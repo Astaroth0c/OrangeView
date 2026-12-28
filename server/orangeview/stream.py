@@ -117,6 +117,7 @@ class StreamWorker:
     def update(self, cam: dict) -> None:
         """Atualiza parâmetros; reinicia o ffmpeg se a fonte mudou."""
         restart = (cam["source_url"] != self.cam.get("source_url")
+                   or cam.get("rtsp_transport", "tcp") != self.cam.get("rtsp_transport", "tcp")
                    or bool(cam.get("audio")) != bool(self.cam.get("audio"))
                    or bool(cam.get("enabled")) != bool(self.cam.get("enabled")))
         self.cam = dict(cam)
