@@ -152,7 +152,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $installer = Get-ChildItem desktop/dist -Filter "*.exe" | Where-Object { $_.Name -like "OrangeView Setup *.exe" } | Select-Object -First 1
+          $installer = Get-ChildItem desktop/dist -Filter "*.exe" | Where-Object { $_.Name -like "OrangeView-Setup-*.exe" } | Select-Object -First 1
           if (!$installer) { throw "Instalador OrangeView (.exe) não foi encontrado." }
           if ($installer.Length -lt 150000000) { throw "Instalador incompleto: tamanho abaixo de 150 MB; o backend integrado pode estar ausente." }
           $backend = Join-Path (Get-Location) "desktop/dist/win-unpacked/resources/backend"
